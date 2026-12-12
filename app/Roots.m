@@ -311,8 +311,9 @@ static NSArray<NSDictionary<NSString *, NSString *> *> *gOfferedRootChoices;
 static NSArray<NSDictionary<NSString *, NSString *> *> *BuildRootChoices(void) {
     NSMutableArray<NSDictionary<NSString *, NSString *> *> *mutableChoices = [@[
             // Bundled-in-the-app choices (arm64 guests -- the only architecture
-            // still shipped in the IPA); every download-backed choice comes from
-            // the rootfs-manifest submodule instead (loaded below).
+            // still shipped in the IPA), plus the IDE's Arch Linux ARM entry.
+            // Every other download-backed choice comes from the rootfs-manifest
+            // submodule instead (loaded below).
             // RootsTableViewController groups these by kBundledRootFamilyKey
             // (one row per distro, architecture picked as a sub-choice) and
             // splits into "Official Distributions" / "Community Distributions"
@@ -375,6 +376,30 @@ static NSArray<NSDictionary<NSString *, NSString *> *> *BuildRootChoices(void) {
                 kBundledRootFamilyKey: @"devuan6",
                 kBundledRootFamilyDisplayNameKey: @"Devuan 6 (excalibur)",
                 kBundledRootTierKey: kBundledRootTierOfficial,
+            },
+            @{
+                // The IDE's recommended backend.  Arch Linux ARM publishes one
+                // rolling aarch64 image, so there is no version or series key:
+                // importName is stable and a second install gets the usual
+                // "_2" suffix.  It is deliberately a catalog entry rather than
+                // a bundled archive (831 MB does not belong in the IPA), so
+                // selecting it downloads through DownloadBundledArchive first.
+                //
+                // The URL is the official redirector.  It currently redirects
+                // to a plain-HTTP mirror, which app/Info.plist permits via
+                // NSAllowsArbitraryLoads; keep that in mind if the transport
+                // policy is ever tightened.
+                kBundledRootIdentifierKey: @"archlinuxarm64",
+                kBundledRootDisplayNameKey: @"Arch Linux ARM (aarch64)",
+                kBundledRootArchiveNameKey: @"ArchLinuxARM-aarch64-latest",
+                kBundledRootImportNameKey: @"ArchLinuxARM",
+                kBundledRootInitialWindowKey: @"session-shell",
+                kBundledRootGuestABIKey: @"arm64",
+                kBundledRootFamilyKey: @"archlinuxarm",
+                kBundledRootFamilyDisplayNameKey: @"Arch Linux ARM",
+                kBundledRootTierKey: kBundledRootTierCommunity,
+                kBundledRootDownloadURLKey: @"http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz",
+                kBundledRootDownloadSizeKey: @"831 MB",
             },
         ] mutableCopy];
     // A bundled image wins over a manifest entry with the same identifier.
@@ -924,6 +949,15 @@ static NSDictionary<NSString *, NSString *> *BundledRootChoiceMatchingName(NSStr
 // alongside the official Alpine/Devuan roots could silently become the
 // default with no user prompt.
 static NSString *PreferredDefaultRootName(NSOrderedSet<NSString *> *roots) {
+    // The IDE's recommended backend wins whenever it is installed, even though
+    // it is a community-tier image: it is the distribution this fork targets.
+    // A person who deliberately wants another root can still set it from the
+    // Filesystems screen; this only decides the no-preference fallback.
+    for (NSString *name in roots) {
+        NSDictionary<NSString *, NSString *> *choice = BundledRootChoiceMatchingName(name);
+        if ([choice[kBundledRootIdentifierKey] isEqualToString:@"archlinuxarm64"])
+            return name;
+    }
     for (NSString *name in roots) {
         NSDictionary<NSString *, NSString *> *choice = BundledRootChoiceMatchingName(name);
         if (![choice[kBundledRootTierKey] isEqualToString:kBundledRootTierCommunity])

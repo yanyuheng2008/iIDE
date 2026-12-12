@@ -8,5 +8,6 @@
 //
 
 #import "app/GuestCommandRunner.h"
+#import "app/IDE/IDEHost.h"
 #import "app/ShortcutActivityBridge.h"
 #import "app/UserPreferences.h"

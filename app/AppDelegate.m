@@ -31,6 +31,7 @@
 #import "Diagnostics.h"
 #import "DiagnosticsBridge.h"
 #import "GuestFileBridge.h"
+#import "IDE/IDEHost.h"
 #import "iOSFS.h"
 #import "SceneDelegate.h"
 #import "AudioDevice.h"
@@ -5672,7 +5673,14 @@ static const NSUInteger ISHDnsRefreshRetryLimit = 8;
     // No filesystem: AOK-Workstation Native, rather than the Filesystems screen. The
     // first window is the one the picker gives the native root, unless the
     // person already chose the Workspace or the Wayland display.
-    NSString *nativeInitialWindow = [Roots.instance provisionNativeRootIfEmpty];
+    // The IDE has its own first-run flow: it opens on the editor and offers
+    // Arch Linux ARM (plus every other catalog root) from the Backend sheet.
+    // Creating AOK Native here would silently choose a backend for that flow
+    // and hide the "install a distribution" step behind a generic shell, so
+    // only the classic UI gets the automatic native fallback.
+    NSString *nativeInitialWindow = ISHIDEShouldLaunchAsDefault()
+        ? nil
+        : [Roots.instance provisionNativeRootIfEmpty];
     if (nativeInitialWindow.length != 0) {
         NSString *currentInitialWindow = [defaults stringForKey:kPreferenceInitialWindowKey];
         if (![currentInitialWindow isEqualToString:ISHInitialWindowWorkspaceValue] &&
@@ -5881,6 +5889,14 @@ static UINavigationController *CreateAboutNavigationController(BOOL recoveryMode
             ISHScheduleLaunchJournalCompletion(@{@"rootController": @"recovery"});
             return YES;
         }
+        if (ISHIDEShouldLaunchAsDefault() &&
+            !ISHShouldLaunchWorkspaceAtStartup() &&
+            !ISHShouldLaunchWaylandDisplayAtStartup()) {
+            [ISHDiagnosticsStore recordLaunchStage:@"launch.rootController.ide"];
+            self.window.rootViewController = ISHIDEMakeRootViewController();
+            ISHScheduleLaunchJournalCompletion(@{@"rootController": @"ide"});
+            return YES;
+        }
         if (Roots.instance.needsInitialRootSelection) {
             [NSNotificationCenter.defaultCenter removeObserver:self
                                                           name:RootsDidFinishInitialSelectionNotification
@@ -5917,6 +5933,14 @@ static UINavigationController *CreateAboutNavigationController(BOOL recoveryMode
         return;
 
     self.waitingForInitialRootImport = NO;
+    if (ISHIDEShouldLaunchAsDefault() &&
+        !ISHShouldLaunchWorkspaceAtStartup() &&
+        !ISHShouldLaunchWaylandDisplayAtStartup()) {
+        [ISHDiagnosticsStore recordLaunchStage:@"launch.rootController.ide.afterInitialImport"];
+        self.window.rootViewController = ISHIDEMakeRootViewController();
+        ISHScheduleLaunchJournalCompletion(@{@"rootController": @"ide"});
+        return;
+    }
     if (ISHShouldLaunchWorkspaceAtStartup()) {
         [ISHDiagnosticsStore recordLaunchStage:@"launch.rootController.workspace.afterInitialImport"];
         self.window.rootViewController = ISHCreateWorkspaceNavigationController();

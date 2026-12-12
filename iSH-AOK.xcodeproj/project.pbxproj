@@ -21,6 +21,13 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		1DE000000000000000000002 /* Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000000001 /* Runestone */; };
+		1DE000000000000000000020 /* IDEHost.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000011 /* IDEHost.m */; };
+		1DE000000000000000000021 /* IDETheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000012 /* IDETheme.swift */; };
+		1DE000000000000000000022 /* RunestoneEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000013 /* RunestoneEditor.swift */; };
+		1DE000000000000000000023 /* IDEProjectModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000014 /* IDEProjectModel.swift */; };
+		1DE000000000000000000024 /* IDERootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000015 /* IDERootView.swift */; };
+		1DE000000000000000000025 /* ISHIDERootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000016 /* ISHIDERootViewController.swift */; };
 		07430ECDFB3BADD4102D3854 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EDE84B56A5A0D9AC87E4DABB /* MediaPlayer.framework */; };
 		086DF4AE2BCA3731D05CF391 /* LLMChatTools.m in Sources */ = {isa = PBXBuildFile; fileRef = 0D4A622DB170BCCE9126AFC9 /* LLMChatTools.m */; };
 		69D530C0057201B5AB1A590F /* LLMChatPermissions.m in Sources */ = {isa = PBXBuildFile; fileRef = 07A0595A97B6DF8D65AEF053 /* LLMChatPermissions.m */; };
@@ -423,6 +430,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		1DE000000000000000000010 /* IDEHost.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = IDEHost.h; sourceTree = "<group>"; };
+		1DE000000000000000000011 /* IDEHost.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = IDEHost.m; sourceTree = "<group>"; };
+		1DE000000000000000000012 /* IDETheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IDETheme.swift; sourceTree = "<group>"; };
+		1DE000000000000000000013 /* RunestoneEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunestoneEditor.swift; sourceTree = "<group>"; };
+		1DE000000000000000000014 /* IDEProjectModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IDEProjectModel.swift; sourceTree = "<group>"; };
+		1DE000000000000000000015 /* IDERootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IDERootView.swift; sourceTree = "<group>"; };
+		1DE000000000000000000016 /* ISHIDERootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISHIDERootViewController.swift; sourceTree = "<group>"; };
 		01BF35C50FE269DF759E5D59 /* WorkspaceVideoPlayer.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = WorkspaceVideoPlayer.m; sourceTree = "<group>"; };
 		B18C2A50D6539BA2D4AD3783 /* WorkspaceTranscoder.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = WorkspaceTranscoder.m; sourceTree = "<group>"; };
 		0C59657915AA848729536259 /* Transcode.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = Transcode.m; sourceTree = "<group>"; };
@@ -911,6 +925,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1DE000000000000000000002 /* Runestone in Frameworks */,
 				BB28C7AE26896C1D00BDC834 /* libiSH-AOKApp.a in Frameworks */,
 				C0A000012E00000100000003 /* AudioToolbox.framework in Frameworks */,
 				BB21A18426890C7E00BD19B4 /* libfakefs.a in Frameworks */,
@@ -1207,6 +1222,7 @@
 				C0A200062F2F0003000000A1 /* PrivacyInfo.xcprivacy */,
 				5D9897CE28B6B953003D3670 /* AppStore.xcconfig */,
 				5D9897CF28B6B953003D3670 /* ViewController.h */,
+				1DE000000000000000000030 /* IDE */,
 				BB792B531F96D90D00FFB7A4 /* AppDelegate.h */,
 				BB792B541F96D90D00FFB7A4 /* AppDelegate.m */,
 				BB565EA52734F22D00C93EAE /* CurrentRoot.h */,
@@ -1631,6 +1647,20 @@
 			name = Bar;
 			sourceTree = "<group>";
 		};
+		1DE000000000000000000030 /* IDE */ = {
+			isa = PBXGroup;
+			children = (
+				1DE000000000000000000010 /* IDEHost.h */,
+				1DE000000000000000000011 /* IDEHost.m */,
+				1DE000000000000000000012 /* IDETheme.swift */,
+				1DE000000000000000000013 /* RunestoneEditor.swift */,
+				1DE000000000000000000014 /* IDEProjectModel.swift */,
+				1DE000000000000000000015 /* IDERootView.swift */,
+				1DE000000000000000000016 /* ISHIDERootViewController.swift */,
+			);
+			path = IDE;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXLegacyTarget section */
@@ -1776,6 +1806,9 @@
 				BB13F7E7200AD874003D1C4D /* PBXTargetDependency */,
 				BB88F49E2154760800A341FD /* PBXTargetDependency */,
 			);
+			packageProductDependencies = (
+				1DE000000000000000000001 /* Runestone */,
+			);
 			name = "iSH-AOK";
 			productName = iSH;
 			productReference = BB792B501F96D90D00FFB7A4 /* iSH-AOK.app */;
@@ -1915,6 +1948,9 @@
 			mainGroup = BB792B451F96D8E000FFB7A4;
 			productRefGroup = BB792B511F96D90D00FFB7A4 /* Products */;
 			projectDirPath = "";
+			packageReferences = (
+				1DE000000000000000000003 /* XCRemoteSwiftPackageReference "Runestone" */,
+			);
 			projectReferences = (
 				{
 					ProductGroup = BB10E5C4248DBAA1009C7A74 /* Products */;
@@ -2302,6 +2338,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1DE000000000000000000020 /* IDEHost.m in Sources */,
+				1DE000000000000000000021 /* IDETheme.swift in Sources */,
+				1DE000000000000000000022 /* RunestoneEditor.swift in Sources */,
+				1DE000000000000000000023 /* IDEProjectModel.swift in Sources */,
+				1DE000000000000000000024 /* IDERootView.swift in Sources */,
+				1DE000000000000000000025 /* ISHIDERootViewController.swift in Sources */,
 				C0A200042F2F000100000001 /* ISHAppShortcuts.swift in Sources */,
 				C0A200042F2F000100000003 /* ISHRunCommandIntent.swift in Sources */,
 				C0A000012E00000100000001 /* AudioDevice.m in Sources */,
@@ -3052,6 +3094,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		1DE000000000000000000003 /* XCRemoteSwiftPackageReference "Runestone" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/simonbs/Runestone.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.5.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1DE000000000000000000001 /* Runestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000003 /* XCRemoteSwiftPackageReference "Runestone" */;
+			productName = Runestone;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = BB792B461F96D8E000FFB7A4 /* Project object */;
 }

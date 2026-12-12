@@ -1,0 +1,136 @@
+name: Build IDE (unsigned)
+
+# Feasibility build for the AOK IDE: Runestone editor + iSH-AOK backend, with
+# no code signing at all. This job intentionally does NOT archive, export or
+# ad-hoc sign anything. The .app zip it publishes is for inspection and for
+# re-signing outside CI (AltStore, SideStore, Sideloadly, a developer team).
+#
+# GitHub-hosted macOS runners have no signing certificate. Everything below is
+# arranged so that fact never becomes a build error:
+#   * CODE_SIGNING_ALLOWED=NO / CODE_SIGNING_REQUIRED=NO
+#   * no DEVELOPMENT_TEAM, CODE_SIGN_IDENTITY or provisioning profile
+#   * build (not archive), so no export-options/signing phase runs
+on:
+  push:
+    branches: [working, master, main]
+    paths:
+      - 'app/IDE/**'
+      - 'app/Roots.m'
+      - 'app/AppDelegate.m'
+      - 'app/SceneDelegate.m'
+      - 'fs/proc/iSH-AOK-Bridging-Header.h'
+      - 'iSH-AOK.xcodeproj/**'
+      - '.github/workflows/ide-unsigned.yml'
+  pull_request:
+    paths:
+      - 'app/IDE/**'
+      - 'app/Roots.m'
+      - 'app/AppDelegate.m'
+      - 'app/SceneDelegate.m'
+      - 'fs/proc/iSH-AOK-Bridging-Header.h'
+      - 'iSH-AOK.xcodeproj/**'
+      - '.github/workflows/ide-unsigned.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ide-unsigned-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      # The app target links things built by meson from smallclue. See the
+      # comments in ci.yml: these three are submodules of a submodule and
+      # `submodules: true` stops one level down.
+      - name: Check out smallclue's openssh, nextvi and libgit2
+        run: git -C deps/smallclue submodule update --init third-party/openssh third-party/nextvi third-party/libgit2
+
+      - name: Select newest available Xcode
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          echo "Selecting $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE"
+          xcodebuild -version
+
+      - name: Install build dependencies
+        run: |
+          brew install llvm lld ninja libarchive
+          pip3 install --break-system-packages meson
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+
+      - name: Install Rust iOS target
+        run: rustup target add aarch64-apple-ios
+
+      - name: Build hterm_all.js
+        run: |
+          cd deps/libapps/hterm
+          python3 bin/mkdist
+
+      - name: Configure deps/dash
+        run: cd deps/dash && ../../tools/configure-dash.sh --quiet
+
+      # Runestone is a Swift package dependency in the project. Resolve it
+      # explicitly so a package-resolution failure is a clearly labelled step
+      # rather than a compile error buried in xcodebuild output.
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project iSH-AOK.xcodeproj \
+            -scheme iSH-AOK \
+            -derivedDataPath build
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project iSH-AOK.xcodeproj \
+            -scheme iSH-AOK \
+            -configuration Release \
+            -arch arm64 -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            AOK_REFUSE_LOCKDOWN=NO | tee xcodebuild-ide.log
+
+      - name: Verify the product is unsigned and present
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/iSH-AOK.app"
+          test -d "$APP_PATH"
+          test -x "$APP_PATH/iSH-AOK"
+          echo "Built: $APP_PATH"
+          ls -lh "$APP_PATH/iSH-AOK"
+
+      - name: Package unsigned .app and .ipa
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/iSH-AOK.app"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          # Keep a plain .app zip for inspection and a Payload/ IPA for tools
+          # that expect that layout. Neither file is signed.
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "AOK-IDE-unsigned-${SHORT_SHA}.zip"
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry "AOK-IDE-unsigned-${SHORT_SHA}.ipa" Payload
+          ls -lh AOK-IDE-unsigned-*
+
+      - name: Upload unsigned build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AOK-IDE-unsigned-${{ github.sha }}
+          path: |
+            AOK-IDE-unsigned-*.zip
+            AOK-IDE-unsigned-*.ipa
+            xcodebuild-ide.log
+          if-no-files-found: error
+          retention-days: 14

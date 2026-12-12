@@ -77,6 +77,7 @@ counts: [book/appendices/appendix-b-repository-map.md](book/appendices/appendix-
 | Understand the JIT / engine | `jit/gen.c`'s `gen()`, then [book/ch06-threaded-code.md](book/ch06-threaded-code.md) |
 | Understand the kernel/process model | `kernel/task.h` top to bottom — most fields carry a comment naming the bug that required them |
 | Understand the filesystem layer | `fs/path.c`'s `path_normalize`, then `fs/fake-conn.c`'s header comment; [book/ch16-the-vfs.md](book/ch16-the-vfs.md), [ch17-fakefs.md](book/ch17-fakefs.md) |
+| Work on the mobile IDE (Runestone editor + AOK guest backend) | [../IDE.md](../IDE.md), then `app/IDE/` and the `IDEHost` boundary in `app/IDE/IDEHost.m` |
 | Understand native programs (the fork's central idea) | `kernel/native.h`'s header comment; [book/ch22-a-native-program-is-a-function-call.md](book/ch22-a-native-program-is-a-function-call.md) |
 | Find out what's known-broken | [TODO.md](TODO.md) |
 | See every `ISH_*` env var and meson option | [book/appendices/appendix-e-knobs.md](book/appendices/appendix-e-knobs.md) |

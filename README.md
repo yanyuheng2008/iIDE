@@ -208,6 +208,17 @@ xcodebuild \
 The iOS build scripts copy the rootfs archives into the app bundle from the repo
 root. If one is missing, the corresponding bundled root will not work.
 
+### AOK IDE (feasibility build)
+
+This tree also contains a mobile IDE shell: Runestone as the editor and the
+existing AOK guest as the execution backend. It opens on the editor, offers
+Arch Linux ARM (aarch64) as the recommended backend, and borrows the existing
+Terminal and Filesystems screens from the drawer. See [IDE.md](IDE.md) for the
+architecture, first-run flow, limitations and the unsigned GitHub Actions
+workflow (`.github/workflows/ide-unsigned.yml`). The IDE is enabled by default;
+set `ISHIDEEnabled = NO` in `NSUserDefaults` to get the classic launch
+behavior.
+
 ## Build the Native CLI / Emulator
 
 For emulator-side work, the Meson build is much faster than full Xcode runs.

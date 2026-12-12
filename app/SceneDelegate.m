@@ -11,6 +11,7 @@
 #import "AppDelegate.h"
 #import "Diagnostics.h"
 #import "DisplayViewController.h"
+#import "IDE/IDEHost.h"
 #import "NSObject+SaneKVO.h"
 #import "Roots.h"
 #import "RootsTableViewController.h"
@@ -558,6 +559,31 @@ static void ISHSceneOfferRootArchiveImports(UIWindow *window, NSArray<UIOpenURLC
         return;
     }
 
+    // The IDE is the default cold-launch experience: editor first, backend and
+    // terminal in the drawer.  Explicit modes still win -- diagnostics,
+    // recovery, a shortcut activity, "choose filesystem", Workspace and
+    // Wayland startup all asked for something more specific than "open the
+    // IDE".  A restored terminal activity from the previous launch is not an
+    // explicit request: without this check the IDE would only open once, then
+    // iOS's scene restoration would drag the next launch back to the shell.
+    BOOL hasExplicitLaunchIntent = connectionOptions.userActivities.count != 0 ||
+        connectionOptions.shortcutItem != nil;
+    BOOL wantsIDE = ISHIDEShouldLaunchAsDefault() &&
+        !hasExplicitLaunchIntent &&
+        !ISHShouldChooseFilesystemAtStartup() &&
+        !ISHShouldLaunchWorkspaceAtStartup() &&
+        !ISHShouldLaunchWaylandDisplayAtStartup();
+    if (wantsIDE) {
+        [ISHDiagnosticsStore recordLaunchStage:@"scene.rootController.ide"
+                                       details:@{@"session": session.persistentIdentifier ?: @"",
+                                                 @"needsInitialRootSelection": @(Roots.instance.needsInitialRootSelection)}];
+        self.window.rootViewController = ISHIDEMakeRootViewController();
+        [self.window makeKeyAndVisible];
+        ISHScheduleLaunchJournalCompletion(@{@"rootController": @"ide",
+                                             @"session": session.persistentIdentifier ?: @""});
+        return;
+    }
+
     if (Roots.instance.needsInitialRootSelection) {
         [NSNotificationCenter.defaultCenter removeObserver:self
                                                       name:RootsDidFinishInitialSelectionNotification
@@ -665,6 +691,17 @@ static void ISHSceneOfferRootArchiveImports(UIWindow *window, NSArray<UIOpenURLC
         return;
 
     self.waitingForInitialRootImport = NO;
+    if (ISHIDEShouldLaunchAsDefault() &&
+        !ISHShouldLaunchWorkspaceAtStartup() &&
+        !ISHShouldLaunchWaylandDisplayAtStartup()) {
+        [ISHDiagnosticsStore recordLaunchStage:@"scene.rootController.ide.afterInitialImport"
+                                       details:@{@"session": session.persistentIdentifier ?: @""}];
+        self.window.rootViewController = ISHIDEMakeRootViewController();
+        [self.window makeKeyAndVisible];
+        ISHScheduleLaunchJournalCompletion(@{@"rootController": @"ide",
+                                             @"session": session.persistentIdentifier ?: @""});
+        return;
+    }
     if (ISHShouldLaunchWaylandDisplayAtStartup()) {
         [ISHDiagnosticsStore recordLaunchStage:@"scene.rootController.waylandDisplay.afterInitialImport"
                                        details:@{@"session": session.persistentIdentifier ?: @""}];
