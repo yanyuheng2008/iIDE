@@ -69,12 +69,12 @@ static NSString *kDefaultRoot = @"Default Root";
 // of registering one domain per root (which spammed the Files sidebar). The
 // identifier also names the domain's folder, which Browse Files builds its path
 // from (RootsTableViewController.m).
-static NSString *const kISHFileProviderDomainIdentifier = @"iSH-AOK";
-// The identifier keeps the app's old name, so a domain registered before the
-// rename is still found as ours. The display name is the domain's own: the Files
-// app (iOS 26.5) labels the location with the app's Home Screen name,
-// "Workstation", not with this.
-static NSString *const kISHFileProviderDomainDisplayName = @"AOK-Workstation";
+static NSString *const kISHFileProviderDomainIdentifier = @"com.aokide.ide";
+// The identifier is the app's bundle identifier, so this fork cannot collide
+// with the original AOK-Workstation File Provider domain. The display name is
+// the domain's own: Files labels the location with the app's Home Screen name,
+// "AOK IDE".
+static NSString *const kISHFileProviderDomainDisplayName = @"AOK IDE";
 static NSString *const kBundledRootIdentifierKey = @"identifier";
 static NSString *const kBundledRootDisplayNameKey = @"displayName";
 static NSString *const kBundledRootArchiveNameKey = @"archiveName";
@@ -1410,7 +1410,7 @@ static NSString *ISHFileProviderErrorText(NSError *error) {
             }];
         };
 
-        // Keep exactly one domain (identifier "iSH-AOK", named "AOK-Workstation");
+        // Keep exactly one domain (identifier "com.aokide.ide", named "AOK IDE");
         // remove everything else, including the legacy one-domain-per-root
         // entries from older builds.
         NSFileProviderDomain *ourDomain = nil;

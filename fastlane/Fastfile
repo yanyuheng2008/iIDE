@@ -19,13 +19,13 @@ lane :build do |options|
         path: PROJECT_PATH,
         targets: APP_TARGET,
         use_automatic_signing: false,
-        profile_uuid: ENV["sigh_app.ish.iSH-AOK_development"],
+        profile_uuid: ENV["sigh_com.aokide.ide_development"],
       )
       update_code_signing_settings(
         path: PROJECT_PATH,
         targets: FILE_PROVIDER_TARGET,
         use_automatic_signing: false,
-        profile_uuid: ENV["sigh_app.ish.iSH-AOK.FileProvider_development"],
+        profile_uuid: ENV["sigh_com.aokide.ide.FileProvider_development"],
       )
     end
 

@@ -32,6 +32,25 @@ repository can be combined into an iPhone/iPad IDE:
 - 运行按钮执行 **Run Settings** 里的命令（默认 `sh main.sh`；起始文件是 `main.sh`，不依赖额外语言包），输出显示在 Output 面板。
 - 所有编译都在 GitHub Actions 完成，产物是 **未签名** 的 `.app` zip 和 `.ipa`；安装前需要自行重签名。
 - 关闭 IDE、恢复原启动方式：在 `NSUserDefaults` 写入 `ISHIDEEnabled = NO`。
+- 包名/Bundle ID 已改为 `com.aokide.ide`，App Group 为 `group.com.aokide.ide`，显示名称为 **AOK IDE**，可与原版 AOK/iSH 同时安装。
+
+## App identity
+
+The IDE is a separate install from the original AOK-Workstation / iSH-AOK app:
+
+| Item | Value |
+| --- | --- |
+| App bundle identifier | `com.aokide.ide` |
+| App Group | `group.com.aokide.ide` |
+| File Provider extension | `com.aokide.ide.FileProvider` |
+| Home Screen name | `AOK IDE` |
+
+The Xcode target, scheme and product file are still named `iSH-AOK` on purpose:
+the existing meson/Xcode scripts, scheme and workflow paths keep working, while
+iOS sees a different bundle identifier, so both apps can be installed side by
+side without sharing roots, sessions or the App Group container. If the
+internal product name is changed later, update
+`.github/workflows/ide-unsigned.yml` and `tools/dev-ipa.sh` at the same time.
 
 ## What was added
 

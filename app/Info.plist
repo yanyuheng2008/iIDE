@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Workstation</string>
+	<string>AOK IDE</string>
 	<!-- Root filesystem archives: Files' Share and another app's "Open in"
 	     list the app for these, and an archive handed over that way is
 	     offered for import as a new filesystem (SceneDelegate.m,

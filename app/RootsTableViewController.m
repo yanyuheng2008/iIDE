@@ -1182,9 +1182,9 @@ static UIColor *RootRowInUseAccentColor(void) {
     // this row aborting the app (#625). Say why instead.
     NSURL *storage = ContainerIsSharedAppGroup() ? NSFileProviderManager.defaultManager.documentStorageURL : nil;
     // The root lives one level down, in the single domain's folder. That folder
-    // is named by the domain's identifier, which keeps the app's old name
-    // ("iSH-AOK", see Roots.m), not by the name the Files app shows.
-    NSURL *url = [[storage URLByAppendingPathComponent:@"iSH-AOK"]
+    // is named by the domain's identifier (com.aokide.ide, see Roots.m), not by
+    // the name the Files app shows.
+    NSURL *url = [[storage URLByAppendingPathComponent:@"com.aokide.ide"]
                   URLByAppendingPathComponent:self.rootName];
     NSURLComponents *components = url != nil ? [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO] : nil;
     components.scheme = @"shareddocuments";

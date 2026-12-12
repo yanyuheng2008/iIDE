@@ -14,7 +14,7 @@ This fork is not just a rebrand. It carries fork-specific behavior, bundled root
 
 - Fork-specific app identity:
   - app name `AOK-Workstation` (`Workstation` on the Home Screen; the Xcode product is still `iSH-AOK`)
-  - bundle root `app.ish.iSH-AOK`
+  - bundle root `com.aokide.ide`
 - **Five guest architectures**, all JIT: `i386`, `amd64` (x86_64), `arm64` (aarch64), `riscv64`, and `ppc64le` (64-bit little-endian PowerPC).
 - **Native programs**: zsh, dash (which provisioning makes `sh`) and SmallCLUE's busybox-style toolbox — which carries OpenSSH (`ssh`, `scp`, `sftp`, `ssh-keygen`, `ssh-copy-id`), the Nextvi editor, and GNU-compatible `sed`, `grep`, `find`, `ls`, `tar`, `gzip`, `diff`, `awk` and most of coreutils — are compiled into the app as host code and dispatched from guest `execve` through `/AOK/native/<name>`. They are host functions on a guest task's thread, not guest binaries, so they run at full speed instead of being translated instruction by instruction. bash has the same native implementation, but the shipped build has not included it since 556 — see [Native bash and licensing](#native-bash-and-licensing).
 - **Native mode** (558): a root with no Linux distribution at all. Its `/bin` and `/usr/bin` are the native programs — about 140 everyday commands, ssh, git, curl, editors — with SmallCLUE's `init` as pid 1, runit-style services, and native zsh as the login shell. Nothing is downloaded, and from 567 a fresh install boots it with no picker; it is also under Official Distributions, and Boot Images adds a distribution beside it. From 566 it has `apt` and a Wayland desktop through a companion Devuan filesystem installed beside it, and its own sshd (Settings → sshd); from 567 the companion also has AOK-Workstation's own apt repository, so `sudo apt install pscal` adds PSCAL. See `/AOK/docs/native-mode.md` and `/AOK/docs/native-companion.md`.
@@ -191,7 +191,7 @@ Open [iSH-AOK.xcodeproj](iSH-AOK.xcodeproj) in Xcode and build the `iSH-AOK` sch
 Important fork-specific settings:
 
 - Bundle IDs are driven by [app/iSH.xcconfig](app/iSH.xcconfig).
-- `ROOT_BUNDLE_IDENTIFIER` defaults to `app.ish.iSH-AOK`.
+- `ROOT_BUNDLE_IDENTIFIER` defaults to `com.aokide.ide`.
 - The project uses the fork-specific debug configuration `Debug-ApplePleaseFixFB19282108`.
 
 Command-line build for a device:

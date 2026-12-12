@@ -27,7 +27,7 @@ for r in $(seq 1 $rounds); do
     echo "$(date +%T) round $r build $b: install" >> $log
     xcrun devicectl device install app --device $udid $SP/app-$b/iSH-AOK.app >> $log 2>&1
     rmdir $SP/install.lock
-    xcrun devicectl device process launch --device $udid --terminate-existing --environment-variables '{"ISH_SESSION_RESUME":"fresh"}' app.ish.iSH-AOK >> $log 2>&1
+    xcrun devicectl device process launch --device $udid --terminate-existing --environment-variables '{"ISH_SESSION_RESUME":"fresh"}' com.aokide.ide >> $log 2>&1
     n=0; until s true 2>/dev/null || [ $n -ge 60 ]; do sleep 10; n=$((n+1)); done
     sleep 20   # let the boot's own work settle
     echo "$(date +%T) round $r build $b: $(s 'dmesg | grep -m1 -o "built [A-Z][a-z]* [0-9]* [0-9]* [0-9:]*"')" >> $log
