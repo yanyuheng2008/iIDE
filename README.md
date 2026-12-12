@@ -215,8 +215,11 @@ existing AOK guest as the execution backend. It opens on the editor, automatical
 bundled Arch Linux ARM (aarch64) filesystem on first launch (then repairs
 pacman), provides Tree-sitter syntax highlighting and a one-tap language
 environment manager, and borrows the existing Terminal and Filesystems screens
-from the drawer. The default terminal theme is Tokyo Night. See [IDE.md](IDE.md) for the architecture, first-run flow, limitations and the unsigned GitHub Actions
-workflow (`.github/workflows/ide-unsigned.yml`). The IDE is enabled by default;
+from the drawer. Run and environment operations open a half-height interactive
+terminal; the editor has syntax highlighting and the default terminal theme is
+Tokyo Night. See [IDE.md](IDE.md) for the architecture, first-run flow,
+limitations and the unsigned GitHub Actions workflow
+(`.github/workflows/ide-unsigned.yml`). The IDE is enabled by default;
 set `ISHIDEEnabled = NO` in `NSUserDefaults` to get the classic launch
 behavior.
 

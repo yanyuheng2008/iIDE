@@ -198,12 +198,13 @@ void ISHInstallHomeScreenQuickActions(void) {
                                                           icon:[UIApplicationShortcutIcon iconWithSystemImageName:symbol]
                                                       userInfo:nil];
     };
-    UIApplication.sharedApplication.shortcutItems = @[
-        item(ISHQuickActionWorkspaceType, NSLocalizedString(@"Workspace", @"Startup Mode option"), @"square.grid.2x2"),
-        item(ISHQuickActionWaylandType, NSLocalizedString(@"Wayland Display", @"Startup Mode option"), @"display"),
-        item(ISHQuickActionSessionShellType, NSLocalizedString(@"Session Shell", @"Home Screen quick action"), @"terminal"),
-        item(ISHQuickActionSystemConsoleType, NSLocalizedString(@"System Console", @"Home Screen quick action"), @"list.bullet.rectangle"),
-    ];
+    NSMutableArray<UIApplicationShortcutItem *> *items = [NSMutableArray array];
+    if (!ISHIDEShouldLaunchAsDefault())
+        [items addObject:item(ISHQuickActionWorkspaceType, NSLocalizedString(@"Workspace", @"Startup Mode option"), @"square.grid.2x2")];
+    [items addObject:item(ISHQuickActionWaylandType, NSLocalizedString(@"Wayland Display", @"Startup Mode option"), @"display")];
+    [items addObject:item(ISHQuickActionSessionShellType, NSLocalizedString(@"Session Shell", @"Home Screen quick action"), @"terminal")];
+    [items addObject:item(ISHQuickActionSystemConsoleType, NSLocalizedString(@"System Console", @"Home Screen quick action"), @"list.bullet.rectangle")];
+    UIApplication.sharedApplication.shortcutItems = items;
 }
 
 // The destination a quick action stands for; nil for anything else.
@@ -584,6 +585,17 @@ static void ISHSceneOfferRootArchiveImports(UIWindow *window, NSArray<UIOpenURLC
         return;
     }
 
+    // A Workspace shortcut from the Home Screen or an old App Shortcut is
+    // redirected to the IDE: iIDE does not expose the residual AOK desktop.
+    if (ISHIDEShouldLaunchAsDefault() &&
+            [requestedActivity.activityType isEqualToString:ISHSceneActivityTypeWorkspace]) {
+        self.window.rootViewController = ISHIDEMakeRootViewController();
+        [self.window makeKeyAndVisible];
+        ISHScheduleLaunchJournalCompletion(@{@"rootController": @"ide",
+                                             @"session": session.persistentIdentifier ?: @""});
+        return;
+    }
+
     if (Roots.instance.needsInitialRootSelection) {
         [NSNotificationCenter.defaultCenter removeObserver:self
                                                       name:RootsDidFinishInitialSelectionNotification
@@ -745,6 +757,10 @@ static void ISHSceneOfferRootArchiveImports(UIWindow *window, NSArray<UIOpenURLC
 // just foregrounds the existing scene and drops the activity -- verified by
 // breadcrumb: -scene:continueUserActivity: is never called for it either.
 static void ISHWindowApplyShortcutActivity(UIWindow *window, NSUserActivity *userActivity) {
+    // iIDE replaced the Workspace; old shortcuts must not resurrect it.
+    if (ISHIDEShouldLaunchAsDefault() &&
+            [userActivity.activityType isEqualToString:ISHSceneActivityTypeWorkspace])
+        return;
     // The special launch states (diagnostics, recovery, first-run root
     // selection) own the window; leave them alone.
     if ([NSUserDefaults.standardUserDefaults boolForKey:kPreferenceOpenDiagnosticsOnLaunchKey] ||

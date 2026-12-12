@@ -104499,6 +104499,78 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行命令" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "執行命令" } }
       }
+    },
+    "%@: terminal closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@: terminal closed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%@：终端已关闭" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "%@：終端機已關閉" } }
+      }
+    },
+    "AOK Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "AOK Settings" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "AOK 设置" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "AOK 設定" } }
+      }
+    },
+    "Automatic for this file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Automatic for this file" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此文件的自动命令" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "此檔案的自动命令" } }
+      }
+    },
+    "Edit Run Command…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Edit Run Command…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "编辑运行命令…" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "編輯執行命令…" } }
+      }
+    },
+    "Leave empty for automatic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Leave empty for automatic" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "留空以自动选择" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "留空以自動選擇" } }
+      }
+    },
+    "Run options" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Run options" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行选项" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "執行選項" } }
+      }
+    },
+    "The command opens in a half-height interactive terminal. Type freely after it finishes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The command opens in a half-height interactive terminal. Type freely after it finishes." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命令会在半屏交互式终端中运行，结束后仍可自由输入。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "命令會在半屏互動式終端中執行，結束後仍可自由輸入。" } }
+      }
+    },
+    "Use Automatic Command" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use Automatic Command" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "使用自动命令" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "使用自動命令" } }
+      }
+    },
+    "Use Current Command as Custom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use Current Command as Custom" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "将当前命令设为自定义" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "將目前命令設為自訂" } }
+      }
     }
   },
   "version" : "1.0"

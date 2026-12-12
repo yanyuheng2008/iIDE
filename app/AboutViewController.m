@@ -7,6 +7,7 @@
 
 #import "AboutViewController.h"
 #import "AppDelegate.h"
+#import "IDE/IDEHost.h"
 #import "CurrentRoot.h"
 #import "AppGroup.h"
 #import "Diagnostics.h"
@@ -445,6 +446,12 @@ UIViewController *ISHCreateDiagnosticsNavigationController(void) {
     UIBarButtonItem *modeButton = _modeButton;
     if (modeButton == nil)
         return;
+    // iIDE is a single-surface app: the old Workspace desktop is deliberately
+    // not reachable.  Keep Done, drop the Workspace/Shell switch.
+    if (ISHIDEShouldLaunchAsDefault()) {
+        self.navigationItem.rightBarButtonItems = _doneButton != nil ? @[_doneButton] : nil;
+        return;
+    }
     // -viewWillAppear: can run before the view has a window (both when Settings
     // is presented modally and when the Workspace embeds it as a tool window),
     // and a nil window reads as "not the Workspace" -- which is why this is
@@ -1166,11 +1173,13 @@ static NSString *ISHContainerExportCountString(long count) {
         ? NSLocalizedString(@"Session Shell (pts/1)  Current", @"Startup Mode option, marked current")
         : NSLocalizedString(@"Session Shell (pts/1)", @"Startup Mode option");
 
-    [alert addActionWithTitle:workspaceTitle
-                        style:UIAlertActionStyleDefault
-                      handler:^(__unused UIAlertAction *action) {
-        [self _setInitialWindowPreferenceValue:ISHInitialWindowWorkspaceValue];
-    }];
+    if (!ISHIDEShouldLaunchAsDefault()) {
+        [alert addActionWithTitle:workspaceTitle
+                            style:UIAlertActionStyleDefault
+                          handler:^(__unused UIAlertAction *action) {
+            [self _setInitialWindowPreferenceValue:ISHInitialWindowWorkspaceValue];
+        }];
+    }
     [alert addActionWithTitle:waylandTitle
                         style:UIAlertActionStyleDefault
                       handler:^(__unused UIAlertAction *action) {

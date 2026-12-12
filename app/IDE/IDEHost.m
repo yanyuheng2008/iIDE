@@ -5,6 +5,7 @@
 
 #import "IDEHost.h"
 
+#import "../AboutViewController.h"
 #import "../AppGroup.h"
 #import "../GuestCommandRunner.h"
 #import "../Roots.h"
@@ -59,6 +60,56 @@ static NSString *const kIDEArchImportName = @"iIDE-Arch";
         completion();
 }
 
+@end
+
+// Terminal modal with two extra controls: Stop sends Ctrl-C to the live shell
+// (the environment manager and Run both use this), and Hide Keyboard
+// resigns the terminal's first responder without closing the session.
+@interface IDETerminalNavigationController : IDECloseNavigationController
+@property (nonatomic, weak) TerminalViewController *terminalViewController;
+@end
+
+@implementation IDETerminalNavigationController
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    if (self.topViewController.navigationItem.rightBarButtonItems.count != 0)
+        return;
+    UIBarButtonItem *stop = [[UIBarButtonItem alloc] initWithTitle:NSLocalizedString(@"Stop", @"Terminal button: send Ctrl-C")
+                                                            style:UIBarButtonItemStylePlain
+                                                           target:self
+                                                           action:@selector(stopCommand:)];
+    UIBarButtonItem *keyboard = [[UIBarButtonItem alloc] initWithTitle:NSLocalizedString(@"Hide Keyboard", @"Terminal button: dismiss the keyboard")
+                                                                 style:UIBarButtonItemStylePlain
+                                                                target:self
+                                                                action:@selector(hideKeyboard:)];
+    self.topViewController.navigationItem.rightBarButtonItems = @[stop, keyboard];
+}
+
+- (void)stopCommand:(__unused id)sender {
+    Terminal *terminal = self.terminalViewController.sessionTerminal;
+    if (terminal == nil)
+        return;
+    const char interrupt = 0x03; // Ctrl-C
+    [terminal sendInput:[NSData dataWithBytes:&interrupt length:1]];
+}
+
+- (void)hideKeyboard:(__unused id)sender {
+    [self.terminalViewController.view endEditing:YES];
+}
+
+@end
+
+// A category method gives the existing Settings navigation controller a close
+// button without changing the controller class it is built by AboutViewController.
+@interface UINavigationController (IDECloseSettings)
+- (void)ideDismissSettings:(__unused id)sender;
+@end
+
+@implementation UINavigationController (IDECloseSettings)
+- (void)ideDismissSettings:(__unused id)sender {
+    [self dismissViewControllerAnimated:YES completion:nil];
+}
 @end
 
 static UIViewController * _Nullable IDEPresenter(void) {
@@ -389,58 +440,111 @@ void IDEOpenBackendManager(void (^completion)(void)) {
     [presenter presentViewController:navigationController animated:YES completion:nil];
 }
 
-static void IDEPresentTerminal(UIViewController *presenter) {
-    UIViewController *terminal = [[UIStoryboard storyboardWithName:@"Terminal" bundle:nil] instantiateInitialViewController];
-    if (terminal == nil)
+static void IDESendCommandWhenReady(TerminalViewController *terminal, NSString *command, NSInteger attempts) {
+    if (terminal.sessionPid > 0 && terminal.sessionTerminal != nil) {
+        // The shell is alive; give it a moment to print its prompt, then type
+        // the command exactly as if the person had typed it.  tty input is
+        // buffered, so even an early write is not lost.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            NSString *line = [command stringByAppendingString:@"\n"];
+            [terminal.sessionTerminal sendInput:[line dataUsingEncoding:NSUTF8StringEncoding]];
+        });
         return;
-    IDECloseNavigationController *navigationController =
-        [[IDECloseNavigationController alloc] initWithRootViewController:terminal];
-    navigationController.modalPresentationStyle = UIModalPresentationFullScreen;
+    }
+    if (attempts <= 0)
+        return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        IDESendCommandWhenReady(terminal, command, attempts - 1);
+    });
+}
+
+static void IDEPresentTerminalWithCommand(UIViewController *presenter,
+                                          NSString *command,
+                                          BOOL halfSheet,
+                                          void (^completion)(void)) {
+    UIViewController *controller = [[UIStoryboard storyboardWithName:@"Terminal" bundle:nil] instantiateInitialViewController];
+    if (![controller isKindOfClass:TerminalViewController.class])
+        return;
+    TerminalViewController *terminal = (TerminalViewController *) controller;
+
+    IDETerminalNavigationController *navigationController =
+        [[IDETerminalNavigationController alloc] initWithRootViewController:terminal];
+    navigationController.terminalViewController = terminal;
+    navigationController.onDismiss = completion;
+    navigationController.modalPresentationStyle = halfSheet ? UIModalPresentationPageSheet : UIModalPresentationFullScreen;
+    if (@available(iOS 15.0, *)) {
+        if (halfSheet) {
+            navigationController.sheetPresentationController.detents = @[
+                [UISheetPresentationControllerDetent mediumDetent],
+                [UISheetPresentationControllerDetent largeDetent],
+            ];
+            navigationController.sheetPresentationController.prefersGrabberVisible = YES;
+        }
+    }
+
     [presenter presentViewController:navigationController animated:YES completion:^{
         // TerminalViewController does NOT start a session in viewDidLoad when
         // it is presented directly (the full-screen path in SceneDelegate does
         // this itself).  Without this call the startup overlay sat on screen
         // for ever: boot had happened, but no shell had been asked for.
-        if ([terminal isKindOfClass:TerminalViewController.class])
-            [(TerminalViewController *) terminal startNewSession];
+        [terminal startNewSession];
+        if (command.length != 0)
+            IDESendCommandWhenReady(terminal, command, 240);
     }];
 }
 
-void IDEOpenTerminal(void) {
+static void IDEPresentTerminal(UIViewController *presenter) {
+    IDEPresentTerminalWithCommand(presenter, nil, NO, nil);
+}
+
+void IDEOpenTerminalCommand(NSString *command, void (^completion)(void)) {
+    UIViewController *presenter = IDEPresenter();
+    if (presenter == nil) {
+        if (completion != nil)
+            completion();
+        return;
+    }
+    if (!IDEHasBackend()) {
+        // Very early first-run tap: prepare the bundled root first, then open
+        // the command terminal.  The normal path imports automatically before
+        // the person can reach here.
+        UIAlertController *wait = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Preparing iIDE", @"Terminal first-run preparation title")
+                                                                      message:NSLocalizedString(@"Installing the bundled Arch Linux ARM filesystem…", @"Terminal first-run preparation message")
+                                                               preferredStyle:UIAlertControllerStyleAlert];
+        [presenter presentViewController:wait animated:YES completion:^{
+            IDEEnsureDefaultBackendInstalled(nil, ^(BOOL success, NSString *message) {
+                [wait dismissViewControllerAnimated:YES completion:^{
+                    if (success && IDEHasBackend()) {
+                        IDEOpenTerminalCommand(command, completion);
+                    } else if (completion != nil) {
+                        completion();
+                    }
+                }];
+            });
+        }];
+        return;
+    }
+    IDEPresentTerminalWithCommand(presenter, command, YES, completion);
+}
+
+void IDEOpenAOKSettings(void) {
     UIViewController *presenter = IDEPresenter();
     if (presenter == nil)
         return;
-
-    if (IDEHasBackend()) {
-        IDEPresentTerminal(presenter);
-        return;
+    UINavigationController *settings = ISHCreateAboutNavigationController(NO, NO);
+    settings.topViewController.navigationItem.leftBarButtonItem =
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
+                                                      target:settings
+                                                      action:@selector(ideDismissSettings:)];
+    settings.modalPresentationStyle = UIModalPresentationPageSheet;
+    if (@available(iOS 15.0, *)) {
+        settings.sheetPresentationController.detents = @[
+            [UISheetPresentationControllerDetent mediumDetent],
+            [UISheetPresentationControllerDetent largeDetent],
+        ];
+        settings.sheetPresentationController.prefersGrabberVisible = YES;
     }
-
-    // First run has no root yet.  Rather than opening a terminal that cannot
-    // boot, install the bundled default filesystem first and then continue to
-    // the terminal the person asked for.
-    UIAlertController *wait = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Preparing iIDE", @"Terminal first-run preparation title")
-                                                                  message:NSLocalizedString(@"Installing the bundled Arch Linux ARM filesystem…", @"Terminal first-run preparation message")
-                                                           preferredStyle:UIAlertControllerStyleAlert];
-    [presenter presentViewController:wait animated:YES completion:^{
-        IDEEnsureDefaultBackendInstalled(^(double fraction, NSString *message) {
-            NSString *percent = [NSString stringWithFormat:@"%.0f%%", MAX(0.0, MIN(1.0, fraction)) * 100.0];
-            NSString *text = message.length != 0
-                ? [NSString stringWithFormat:@"%@\n\n%@", message, percent]
-                : NSLocalizedString(@"Installing the bundled Arch Linux ARM filesystem…", @"Terminal first-run preparation message");
-            wait.message = text;
-        }, ^(BOOL success, NSString *message) {
-            [wait dismissViewControllerAnimated:YES completion:^{
-                if (success && IDEHasBackend()) {
-                    IDEOpenTerminal();
-                    return;
-                }
-                UIAlertController *alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Could not prepare iIDE", @"Default filesystem install failure title")
-                                                                               message:message.length != 0 ? message : NSLocalizedString(@"The default filesystem could not be installed.", @"Default filesystem install failure fallback")
-                                                                        preferredStyle:UIAlertControllerStyleAlert];
-                [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"OK", @"Alert button") style:UIAlertActionStyleDefault handler:nil]];
-                [presenter presentViewController:alert animated:YES completion:nil];
-            }];
-        });
-    }];
+    [presenter presentViewController:settings animated:YES completion:nil];
 }

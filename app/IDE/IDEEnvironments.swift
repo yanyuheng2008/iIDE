@@ -101,14 +101,13 @@ final class IDEEnvironmentModel: ObservableObject {
         status = title
         output = ""
         lastSucceeded = false
-        IDERunGuestCommand(command, 900) { [weak self] output, ok, status in
+        IDEOpenTerminalCommand(command, { [weak self] in
             guard let self = self else { return }
             self.busyID = nil
-            self.output = output
-            self.lastSucceeded = ok
-            self.status = ok ? String(format: NSLocalizedString("%@: done", comment: ""), environment.name) : "\(environment.name): \(status)"
+            self.lastSucceeded = true
+            self.status = String(format: NSLocalizedString("%@: terminal closed", comment: ""), environment.name)
             self.refresh()
-        }
+        })
     }
 }
 
@@ -137,6 +136,9 @@ struct IDEEnvironmentView: View {
                     ForEach(IDELanguageEnvironment.all) { environment in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .firstTextBaseline) {
+                                Image(systemName: IDEIcon.forEnvironment(environment.id).symbol)
+                                    .foregroundColor(IDEIcon.forEnvironment(environment.id).color)
+                                    .frame(width: 22)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(environment.name)
                                         .font(.headline)

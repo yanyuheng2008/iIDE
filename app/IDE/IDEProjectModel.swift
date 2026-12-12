@@ -40,12 +40,13 @@ final class IDEProjectModel: ObservableObject {
     let projectName = "iIDE"
 
     private static let runCommandDefaultsKey = "IDERunCommand"
+    private static let pacmanFixShownKey = "IDEPacmanFixShown"
     private var saveWorkItem: DispatchWorkItem?
     private let fileManager = FileManager.default
 
     init() {
         let saved = UserDefaults.standard.string(forKey: Self.runCommandDefaultsKey)
-        runCommand = (saved?.isEmpty == false) ? saved! : "sh main.sh"
+        runCommand = saved ?? ""
         ensureProject()
         refresh()
     }
@@ -201,41 +202,56 @@ final class IDEProjectModel: ObservableObject {
             self.backendPrepareMessage = message
             self.refresh()
             if success {
-                self.ensureArchPacmanFixedIfNeeded()
+                self.presentInitialPacmanFixIfNeeded()
             }
         })
     }
 
-    /// Runs the bundled pacman repair once per launch when the backend is
-    /// Arch.  The script itself is idempotent; IDEHost coalesces calls.
-    func ensureArchPacmanFixedIfNeeded(force: Bool = false) {
+    /// On the first Arch-backed launch, run the pacman repair visibly in a
+    /// half-height terminal instead of silently.  The flag is written only when
+    /// the sheet is about to open; if the app dies before the person sees it,
+    /// the next launch tries again.
+    func presentInitialPacmanFixIfNeeded() {
         guard IDECurrentBackendIsArch() else { return }
-        IDEEnsureArchPacmanFixed(force, { _, _ in })
+        guard !UserDefaults.standard.bool(forKey: Self.pacmanFixShownKey) else { return }
+        UserDefaults.standard.set(true, forKey: Self.pacmanFixShownKey)
+        IDEOpenTerminalCommand("sh /AOK/fixes/arch/fix-pacman.sh", { [weak self] in
+            self?.refresh()
+        })
     }
 
     // MARK: - Execution
 
+    var effectiveRunCommand: String {
+        let custom = runCommand.trimmingCharacters(in: .whitespacesAndNewlines)
+        return custom.isEmpty ? autoRunCommand(for: selectedFileName) : custom
+    }
+
+    func autoRunCommand(for fileName: String?) -> String {
+        guard let fileName = fileName, !fileName.isEmpty else { return "sh main.sh" }
+        let ext = (fileName as NSString).pathExtension.lowercased()
+        let quoted = shellQuote(fileName)
+        let base = shellQuote((fileName as NSString).deletingPathExtension)
+        switch ext {
+        case "py", "pyw", "pyi": return "python3 \(quoted)"
+        case "sh", "bash", "zsh": return "bash \(quoted)"
+        case "js", "mjs", "cjs": return "node \(quoted)"
+        case "ts": return "npx --yes ts-node \(quoted)"
+        case "go": return "go run \(quoted)"
+        case "rs": return "rustc \(quoted) -o /tmp/iide-run && /tmp/iide-run"
+        case "c", "h": return "cc \(quoted) -o /tmp/iide-run && /tmp/iide-run"
+        case "cc", "cpp", "cxx", "hpp": return "c++ \(quoted) -o /tmp/iide-run && /tmp/iide-run"
+        case "java": return "javac \(quoted) && java \(base)"
+        case "rb": return "ruby \(quoted)"
+        case "php": return "php \(quoted)"
+        default: return "cat \(quoted)"
+        }
+    }
+
     func run() {
-        guard !isRunning else { return }
         saveNow()
-        guard hasBackend else {
-            lastOutput = "No distribution is installed yet.\n\nOpen the drawer → Backend → Prepare Arch Linux ARM (aarch64), or manage filesystems to choose another image."
-            lastStatus = "No backend"
-            return
-        }
-        let command = "cd \(shellQuote(guestDirectory)) && \(runCommand)"
-        isRunning = true
-        lastOutput = ""
-        lastStatus = "Running…"
-        IDERunGuestCommand(command, 120) { [weak self] output, ok, status in
-            guard let self = self else { return }
-            self.isRunning = false
-            self.lastOutput = output
-            self.lastStatus = status
-            if ok && output.isEmpty {
-                self.lastOutput = "(no output)"
-            }
-        }
+        let command = "cd \(shellQuote(guestDirectory)) && \(effectiveRunCommand)"
+        IDEOpenTerminalCommand(command, { [weak self] in self?.refresh() })
     }
 
     private func shellQuote(_ value: String) -> String {

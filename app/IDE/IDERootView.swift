@@ -23,7 +23,6 @@ struct IDERootView: View {
 
     @State private var drawerOpen = false
     @State private var showFiles = false
-    @State private var showOutput = false
     @State private var showBackend = false
     @State private var showEnvironments = false
     @State private var showNewFile = false
@@ -51,6 +50,7 @@ struct IDERootView: View {
                     openTerminal: { drawerOpen = false; IDEOpenTerminal() },
                     openBackend: { drawerOpen = false; showBackend = true },
                     openEnvironments: { drawerOpen = false; showEnvironments = true },
+                    openAOKSettings: { drawerOpen = false; IDEOpenAOKSettings() },
                     newFile: { drawerOpen = false; showNewFile = true },
                     runSettings: { drawerOpen = false; showRunSettings = true },
                     about: { drawerOpen = false; showAbout = true }
@@ -64,7 +64,7 @@ struct IDERootView: View {
         .onAppear {
             model.refresh()
             model.prepareBackendIfNeeded()
-            model.ensureArchPacmanFixedIfNeeded()
+            model.presentInitialPacmanFixIfNeeded()
         }
         .onChange(of: scenePhase) { phase in
             if phase == .background { model.saveNow() }
@@ -72,13 +72,9 @@ struct IDERootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             model.refresh()
             model.prepareBackendIfNeeded()
-            model.ensureArchPacmanFixedIfNeeded()
         }
         .sheet(isPresented: $showFiles, onDismiss: { model.refresh() }) {
             IDEProjectBrowser(model: model)
-        }
-        .sheet(isPresented: $showOutput) {
-            IDEOutputView(model: model)
         }
         .sheet(isPresented: $showBackend, onDismiss: { model.refresh() }) {
             IDEBackendView(model: model)
@@ -151,26 +147,57 @@ struct IDERootView: View {
 
             Spacer(minLength: 4)
 
-            Button {
-                model.run()
-                showOutput = true
-            } label: {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(model.hasBackend ? IDEChrome.accent : IDEChrome.panelRaised)
-                    if model.isRunning {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .black))
-                    } else {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(model.hasBackend ? .black : IDEChrome.dim)
-                    }
+            HStack(spacing: 1) {
+                Button {
+                    model.run()
+                } label: {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(model.hasBackend ? .black : IDEChrome.dim)
+                        .frame(width: 42, height: 36)
                 }
-                .frame(width: 44, height: 36)
+                .disabled(!model.hasBackend)
+                .accessibilityLabel("Run")
+
+                Menu {
+                    Button { showRunSettings = true } label: {
+                        Label("Edit Run Command…", systemImage: "slider.horizontal.3")
+                    }
+                    Button {
+                        model.runCommand = ""
+                    } label: {
+                        Label("Use Automatic Command", systemImage: "wand.and.stars")
+                    }
+                    Divider()
+                    Button {
+                        model.runCommand = model.effectiveRunCommand
+                    } label: {
+                        Label("Use Current Command as Custom", systemImage: "pin")
+                    }
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(model.hasBackend ? .black : IDEChrome.dim)
+                        .frame(width: 24, height: 36)
+                }
+                .accessibilityLabel("Run options")
             }
-            .disabled(model.isRunning || !model.hasBackend)
-            .accessibilityLabel("Run")
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(model.hasBackend ? IDEChrome.accent : IDEChrome.panelRaised)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+            Button {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                                to: nil, from: nil, for: nil)
+            } label: {
+                Image(systemName: "keyboard.chevron.compact.down")
+                    .font(.system(size: 18, weight: .regular))
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Hide Keyboard")
 
             Menu {
                 Button { showFiles = true } label: { Label("Files", systemImage: "folder") }
@@ -181,6 +208,7 @@ struct IDERootView: View {
                 Button { showEnvironments = true } label: { Label("Environments", systemImage: "wrench.and.screwdriver") }
                 Button { IDEOpenTerminal() } label: { Label("Terminal", systemImage: "terminal") }
                 Divider()
+                Button { IDEOpenAOKSettings() } label: { Label("AOK Settings", systemImage: "gearshape") }
                 Button { showAbout = true } label: { Label("About", systemImage: "info.circle") }
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -265,9 +293,11 @@ struct IDERootView: View {
             Text(model.isRunning ? "Running…" : (model.lastStatus.isEmpty ? "Ready" : model.lastStatus))
                 .lineLimit(1)
             Spacer()
+            Image(systemName: IDEIcon.forFile(model.selectedFileName ?? "").symbol)
+                .foregroundColor(IDEIcon.forFile(model.selectedFileName ?? "").color)
             Text(IDELanguages.displayName(for: model.selectedFileName ?? ""))
                 .lineLimit(1)
-            Text(model.runCommand)
+            Text(model.effectiveRunCommand)
                 .lineLimit(1)
                 .truncationMode(.middle)
         }
@@ -287,6 +317,7 @@ private struct IDEDrawer: View {
     let openTerminal: () -> Void
     let openBackend: () -> Void
     let openEnvironments: () -> Void
+    let openAOKSettings: () -> Void
     let newFile: () -> Void
     let runSettings: () -> Void
     let about: () -> Void
@@ -314,6 +345,7 @@ private struct IDEDrawer: View {
                     drawerButton("Run Settings", icon: "slider.horizontal.3", action: runSettings)
                     drawerButton("Environments", icon: "wrench.and.screwdriver", action: openEnvironments)
                     drawerButton("Backend", icon: "shippingbox", action: openBackend)
+                    drawerButton("AOK Settings", icon: "gearshape", action: openAOKSettings)
 
                     Divider().overlay(IDEChrome.border).padding(.vertical, 10)
 
@@ -387,8 +419,8 @@ private struct IDEProjectBrowser: View {
                         dismiss()
                     } label: {
                         HStack {
-                            Image(systemName: "doc.text")
-                                .foregroundColor(IDEChrome.accent)
+                            Image(systemName: IDEIcon.forFile(file.name).symbol)
+                                .foregroundColor(IDEIcon.forFile(file.name).color)
                             Text(file.name)
                                 .font(.system(.body, design: .monospaced))
                                 .foregroundColor(IDEChrome.text)
@@ -480,13 +512,24 @@ private struct IDERunSettingsView: View {
         NavigationView {
             Form {
                 Section("Run command") {
-                    TextField("sh main.sh", text: $command)
+                    TextField("Leave empty for automatic", text: $command)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .font(.system(.body, design: .monospaced))
+                    Button("Use Automatic Command") {
+                        command = ""
+                    }
+                }
+                Section("Automatic for this file") {
+                    Text(model.autoRunCommand(for: model.selectedFileName))
+                        .font(.system(.footnote, design: .monospaced))
+                        .textSelection(.enabled)
+                    Text("The command opens in a half-height interactive terminal. Type freely after it finishes.")
+                        .font(.footnote)
+                        .foregroundColor(IDEChrome.dim)
                 }
                 Section {
-                    Text("Runs in \(model.guestDirectory). The command is passed to the AOK guest shell; anything installed there (python, clang, node, make…) works.")
+                    Text("Runs in \(model.guestDirectory). The command goes to the AOK guest shell; anything installed there (python, clang, node, make…) works.")
                         .font(.footnote)
                         .foregroundColor(IDEChrome.dim)
                 }

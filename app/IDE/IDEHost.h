@@ -76,7 +76,17 @@ FOUNDATION_EXPORT void IDEInstallArchLinux(void (^progressHandler)(double fracti
 // runs after it is dismissed.
 FOUNDATION_EXPORT void IDEOpenBackendManager(void (^ _Nullable completion)(void));
 
-// Opens the existing full-screen terminal as a modal with a Close button.
+// Opens the existing terminal as a full-screen modal with Close, Stop and
+// Hide Keyboard buttons.
 FOUNDATION_EXPORT void IDEOpenTerminal(void);
+
+// Opens a half-height interactive terminal, starts a shell, and types `command`
+// into it.  The person can keep using the shell after the command finishes, and
+// Stop sends Ctrl-C.  completion runs after the sheet is dismissed.
+FOUNDATION_EXPORT void IDEOpenTerminalCommand(NSString *command,
+                                              void (^ _Nullable completion)(void));
+
+// Opens the existing AOK Settings screen in a half-height sheet.
+FOUNDATION_EXPORT void IDEOpenAOKSettings(void);
 
 NS_ASSUME_NONNULL_END

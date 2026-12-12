@@ -25,6 +25,7 @@ repository can be combined into an iPhone/iPad IDE:
 
 - 应用默认直接进入 **编辑器**（Runestone），不再先落在终端。
 - 抽屉（左上角菜单）里可以进入 **Terminal**、**Files**、**Run Settings**、**Backend**。
+- 抽屉里还有 **Environments / 环境管理** 和 **AOK Settings / AOK 设置**；原 AOK 工作区桌面已禁用。
 - 默认后端是仓库内的 **archlinuxarm-minirootfs-latest-aarch64.tar.xz**；首次进入会
   自动导入并设为默认文件系统，不需要下载。也可以从 Backend → “Manage installed
   filesystems…” 安装 Alpine、Devuan 或自定义 rootfs。
@@ -36,7 +37,8 @@ repository can be combined into an iPhone/iPad IDE:
 - 新界面支持简体中文和繁体中文。
 - IDE 项目文件放在 App Group 的 `AOK/persist/ide/iIDE`，对应 guest 内的
   `/AOK/persist/ide/iIDE`；编辑器保存的文件和终端里看到的是同一份。
-- 运行按钮执行 **Run Settings** 里的命令（默认 `sh main.sh`；起始文件是 `main.sh`，不依赖额外语言包），输出显示在 Output 面板。
+- 运行按钮会根据当前文件类型自动选择命令（如 `.py` → `python3`、`.sh` → `bash`、`.go` → `go run`、`.rs` → `rustc`），运行按钮右侧的下拉菜单可以固定自定义命令或恢复自动命令。
+- 运行、环境安装/卸载/检查、首次 fix-pacman 都会弹出半屏交互式终端：能实时看输出、继续输入，点 **Stop** 发送 Ctrl-C，点 **Hide Keyboard** 收起键盘。
 - 所有编译都在 GitHub Actions 完成，产物只有 **未签名** 的 `.ipa` 和构建日志；安装前需要自行重签名。
 - 关闭 IDE、恢复原启动方式：在 `NSUserDefaults` 写入 `ISHIDEEnabled = NO`。
 - 包名/Bundle ID 已改为 `com.lyann.iide`，App Group 为 `group.com.lyann.iide`，显示名称为 **iIDE**，可与原版 AOK/iSH 同时安装。
@@ -67,8 +69,24 @@ already updated for `iIDE.app`.
   `15cf3a9e`), consumed through Runestone `TextViewState(text:theme:language:)`.
 - **Environment manager** (drawer → Environments): one-tap install/uninstall
   and check for Python, Node.js, Go, Rust, the C/C++ toolchain, Java, Ruby, PHP
-  and Git.  Every operation runs `pacman` through the existing guest command
-  runner; installs first run `/AOK/fixes/arch/fix-pacman.sh`.
+  and Git.  Every operation opens a half-height interactive terminal; **Stop**
+  sends Ctrl-C and **Hide Keyboard** dismisses the keyboard.  Installs first run
+  `/AOK/fixes/arch/fix-pacman.sh`.
+- **Interactive Run**: the Run button opens a half-height terminal and types
+  the automatically selected command into a normal shell, so output is streamed
+  and the shell stays usable.  The chevron beside Run stores a custom command or
+  restores automatic detection.  The command is chosen by extension (Python,
+  Shell, Node, Go, Rust, C/C++, Java, Ruby, PHP, plain text).
+- **First-run pacman fix is visible**: after the bundled Arch image is imported
+  iIDE opens the same terminal sheet and runs
+  `sh /AOK/fixes/arch/fix-pacman.sh`, instead of doing it silently.
+- **Icons**: the file browser and environment manager use per-file-type and
+  per-language SF Symbols.
+- **Keyboard control**: the editor top bar has a Hide Keyboard button; the
+  terminal sheet has its own Hide Keyboard and Stop buttons.
+- **AOK Settings**: drawer → **AOK Settings** opens the existing settings screen.
+  The residual Workspace desktop is disabled and its switch/quick action is
+  hidden in IDE mode.
 - **Automatic pacman repair**: after the bundled Arch image is loaded, iIDE runs
   `sh /AOK/fixes/arch/fix-pacman.sh` once per process.  The environment manager
   forces it again before package operations if needed.
@@ -88,8 +106,8 @@ already updated for `iIDE.app`.
 | `app/IDE/ISHIDERootViewController.swift` | The `UIHostingController` that `SceneDelegate` creates via `NSClassFromString`. |
 | `app/IDE/IDERootView.swift` | SwiftUI shell: editor-first screen, mobile drawer, files, output, backend and about sheets. |
 | `app/IDE/IDEProjectModel.swift` | Project file I/O, debounced saving, backend refresh, first-run Arch import and one-shot command execution. |
-| `app/IDE/IDELanguages.swift` | File-extension to Tree-sitter language mapping and display names. |
-| `app/IDE/IDEEnvironments.swift` | One-tap Arch language environment install/uninstall/check UI. |
+| `app/IDE/IDELanguages.swift` | File-extension to Tree-sitter language mapping, display names and file/language icons. |
+| `app/IDE/IDEEnvironments.swift` | One-tap Arch language environment install/uninstall/check UI, opening a live half terminal. |
 | `app/IDE/RunestoneEditor.swift` | `UIViewRepresentable` wrapper around Runestone `TextView`. |
 | `app/IDE/IDETheme.swift` | Self-contained dark theme (no asset-catalogue lookup). |
 | `app/Roots.m` | Adds the bundled `archlinuxarm64` catalogue entry (iIDE-Arch) and prefers it as the fallback default when installed. |
@@ -158,8 +176,8 @@ local package reference to `Runestone-0.5.2`.
 2. On first appearance the IDE automatically imports the bundled
    `archlinuxarm-minirootfs-latest-aarch64.tar.xz` from the app bundle, sets it
    as the default root, and shows progress in the banner. There is no network
-   download. After the import the app runs `/AOK/fixes/arch/fix-pacman.sh` in the
-   background so `pacman` is usable.
+   download. After the import the app opens a half-height terminal and runs
+   `sh /AOK/fixes/arch/fix-pacman.sh`, so the keyring/configuration work is visible.
 3. If the automatic import is still running when Terminal is tapped, the app
    shows a preparation alert and opens the terminal as soon as the filesystem
    is ready. Drawer → **Terminal** then runs `startNewSession` explicitly, so
@@ -198,12 +216,16 @@ but there is intentionally no debug menu entry in this MVP.
 - **Editor first, full screen.** The file name, backend and Run button are in a
   44 pt top bar; the actual editor fills the rest of the screen.
 - **Drawer, not tabs.** A left drawer with large 48 pt rows: Editor, Files, New
-  File, Terminal, Run Settings, Backend, About. Tapping the scrim closes it.
-- **One action per screen.** Files is a sheet; output is a sheet; backend is a
-  sheet. Nothing nests more than one level.
-- **No local compilation.** “Run” is a headless `shell -c` call into the guest
-  via the existing `ISHGuestCommandRunner`. Output is captured and shown; it is
-  not a streaming terminal. Use the Terminal drawer for interactive work.
+  File, Terminal, Run Settings, Environments, Backend, AOK Settings, About.
+  Tapping the scrim closes it.
+- **A Run opens a live terminal.** The Run button and the chevron beside it are
+  one control. Run types the automatically selected command into a half-height
+  terminal, so output streams and the shell stays usable. The chevron stores a
+  custom command or restores automatic detection.
+- **Environment work is visible.** Install/uninstall/check and the first-run
+  pacman repair open the same half-height terminal. Stop sends Ctrl-C; Hide
+  Keyboard dismisses the keyboard without closing the session.
+- **Keyboard control.** The editor top bar has its own Hide Keyboard button.
 - **Autosave with a short debounce.** Switching files, backgrounding, and
   leaving the app flush pending edits.
 
@@ -222,10 +244,11 @@ SceneDelegate
             └─ IDERootView
                  ├─ RunestoneEditor            (Runestone TextView)
                  ├─ IDEProjectModel            (files + backend state)
-                 ├─ Files / Output / Backend / Run Settings sheets
-                 └─ IDEOpenTerminal()  ───────┐
-                                              │
-ISHGuestCommandRunner ────────────────────────┴─► iSH-AOK kernel/guest
+                 ├─ Files / Environments / Backend / Run Settings sheets
+                 ├─ RunestoneEditor + TreeSitterLanguages
+                 └─ IDEOpenTerminalCommand() ──┐
+                                               │
+TerminalViewController / shell ────────────────┴─► iSH-AOK kernel/guest
 Roots.instance ──────────────────────────────────► rootfs install / default root
 ```
 
@@ -257,10 +280,9 @@ directory without changing the execution path.
 
 These are intentionally out of scope for the feasibility build:
 
-1. **Output is not streamed.** `ISHGuestCommandRunner` returns after the
-   command finishes (capped at 256 KB). For builds/tests, use the Terminal.
-   Next step: a pty-backed output view or the existing LLM tool runner with
-   incremental callbacks.
+1. **Run/environment output is a terminal session.** It is streamed and
+   interactive, but it is not a structured build log or a per-task console; the
+   environment manager cannot parse exit status after the sheet closes.
 2. **Highlighting is extension-based.** Python, Bash, C, JavaScript, JSON, HTML,
    Rust, Go, Java and YAML have queries; other languages fall back to plain text.
    There is no LSP, completion or semantic navigation yet.

@@ -1458,6 +1458,12 @@ static NSString *ISHWorkspaceToolTitle(NSString *toolIdentifier) {
 }
 
 BOOL ISHShouldLaunchWorkspaceAtStartup(void) {
+    // iIDE has replaced the Workspace desktop.  The old startup preference may
+    // still be on disk from a previous install, but it must not bring the
+    // desktop back; the IDE root owns the window.
+    NSNumber *ideEnabled = [NSUserDefaults.standardUserDefaults objectForKey:@"ISHIDEEnabled"];
+    if (ideEnabled == nil || ideEnabled.boolValue)
+        return NO;
     NSString *initialWindow = [NSUserDefaults.standardUserDefaults stringForKey:kPreferenceInitialWindowKey];
     return [initialWindow isEqualToString:ISHInitialWindowWorkspaceValue];
 }
