@@ -23,6 +23,10 @@ final class IDEProjectModel: ObservableObject {
     @Published private(set) var backendName: String = ""
     @Published private(set) var backendABI: String = ""
     @Published private(set) var hasBackend: Bool = false
+    @Published private(set) var isPreparingBackend: Bool = false
+    @Published private(set) var backendPrepareProgress: Double = 0
+    @Published private(set) var backendPrepareMessage: String = ""
+    @Published private(set) var backendPrepareFailed: Bool = false
 
     @Published private(set) var isRunning: Bool = false
     @Published private(set) var lastOutput: String = ""
@@ -33,7 +37,7 @@ final class IDEProjectModel: ObservableObject {
         }
     }
 
-    let projectName = "AOKIDE"
+    let projectName = "iIDE"
 
     private static let runCommandDefaultsKey = "IDERunCommand"
     private var saveWorkItem: DispatchWorkItem?
@@ -71,10 +75,10 @@ final class IDEProjectModel: ObservableObject {
         if !fileManager.fileExists(atPath: main.path) {
             let starter = """
             #!/bin/sh
-            # AOK IDE — this file is inside the Linux guest at
-            # /AOK/persist/ide/AOKIDE. The Run button executes the command
+            # iIDE — this file is inside the Linux guest at
+            # /AOK/persist/ide/iIDE. The Run button executes the command
             # configured in the drawer's Run Settings (default: sh main.sh).
-            echo "Hello from AOK IDE"
+            echo "Hello from iIDE"
             uname -a
 
             """
@@ -172,13 +176,40 @@ final class IDEProjectModel: ObservableObject {
         refresh()
     }
 
+    // MARK: - First-run backend
+
+    /// Installs the bundled Arch Linux ARM image on a fresh launch, so the
+    /// first terminal tap has something to boot.  Idempotent: once a root
+    /// exists, IDEEnsureDefaultBackendInstalled returns immediately.
+    func prepareBackendIfNeeded() {
+        guard !hasBackend, !isPreparingBackend else { return }
+        isPreparingBackend = true
+        backendPrepareFailed = false
+        backendPrepareProgress = 0
+        backendPrepareMessage = "Preparing the bundled Arch Linux ARM filesystem…"
+
+        IDEEnsureDefaultBackendInstalled({ [weak self] fraction, message in
+            guard let self = self else { return }
+            self.backendPrepareProgress = max(0, min(1, fraction))
+            if !message.isEmpty {
+                self.backendPrepareMessage = message
+            }
+        }, { [weak self] success, message in
+            guard let self = self else { return }
+            self.isPreparingBackend = false
+            self.backendPrepareFailed = !success
+            self.backendPrepareMessage = message
+            self.refresh()
+        })
+    }
+
     // MARK: - Execution
 
     func run() {
         guard !isRunning else { return }
         saveNow()
         guard hasBackend else {
-            lastOutput = "No distribution is installed yet.\n\nOpen the drawer → Backend → Install Arch Linux ARM (aarch64), or manage filesystems to choose another image."
+            lastOutput = "No distribution is installed yet.\n\nOpen the drawer → Backend → Prepare Arch Linux ARM (aarch64), or manage filesystems to choose another image."
             lastStatus = "No backend"
             return
         }

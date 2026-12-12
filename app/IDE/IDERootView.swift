@@ -59,12 +59,16 @@ struct IDERootView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear { model.refresh() }
+        .onAppear {
+            model.refresh()
+            model.prepareBackendIfNeeded()
+        }
         .onChange(of: scenePhase) { phase in
             if phase == .background { model.saveNow() }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             model.refresh()
+            model.prepareBackendIfNeeded()
         }
         .sheet(isPresented: $showFiles, onDismiss: { model.refresh() }) {
             IDEProjectBrowser(model: model)
@@ -126,7 +130,7 @@ struct IDERootView: View {
             .accessibilityLabel("Open menu")
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.selectedFileName ?? "AOK IDE")
+                Text(model.selectedFileName ?? "iIDE")
                     .font(.system(.headline, design: .monospaced))
                     .lineLimit(1)
                 Text(model.backendLabel)
@@ -182,23 +186,38 @@ struct IDERootView: View {
 
     private var backendBanner: some View {
         Button {
-            showBackend = true
+            if !model.isPreparingBackend {
+                showBackend = true
+            }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundColor(IDEChrome.warning)
+                if model.isPreparingBackend {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: IDEChrome.accent))
+                } else {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundColor(IDEChrome.warning)
+                }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Install a Linux backend")
+                    Text(model.isPreparingBackend ? "Preparing the default filesystem" : (model.backendPrepareFailed ? "Could not prepare the backend" : "Install a Linux backend"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(IDEChrome.text)
-                    Text("Arch Linux ARM (aarch64) is recommended")
+                    Text(model.isPreparingBackend ? model.backendPrepareMessage : (model.backendPrepareFailed ? model.backendPrepareMessage : "Arch Linux ARM (aarch64) is bundled and loads automatically"))
                         .font(.caption)
                         .foregroundColor(IDEChrome.dim)
+                        .lineLimit(2)
+                    if model.isPreparingBackend {
+                        ProgressView(value: model.backendPrepareProgress)
+                            .tint(IDEChrome.accent)
+                            .padding(.top, 2)
+                    }
                 }
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(IDEChrome.dim)
+                if !model.isPreparingBackend {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(IDEChrome.dim)
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -261,7 +280,7 @@ private struct IDEDrawer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("AOK IDE")
+                Text("iIDE")
                     .font(.system(.title2, design: .rounded).weight(.bold))
                     .foregroundColor(IDEChrome.text)
                 Text("A Linux workstation on your phone")
@@ -294,7 +313,7 @@ private struct IDEDrawer: View {
                             .font(.system(.caption2, design: .monospaced))
                             .foregroundColor(IDEChrome.dim)
                         if !model.hasBackend {
-                            Button("Install Arch Linux ARM") { openBackend() }
+                            Button("Prepare Arch Linux ARM") { openBackend() }
                                 .font(.caption.weight(.semibold))
                                 .foregroundColor(IDEChrome.accent)
                                 .padding(.top, 4)
@@ -571,7 +590,7 @@ private struct IDEBackendView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Arch Linux ARM (aarch64)")
                                     .foregroundColor(IDEChrome.text)
-                                Text("Rolling release · about 831 MB download")
+                                Text("Bundled with the app · no download")
                                     .font(.caption)
                                     .foregroundColor(IDEChrome.dim)
                             }
@@ -627,7 +646,7 @@ private struct IDEBackendView: View {
         guard !installing else { return }
         installing = true
         progress = 0
-        progressMessage = "Contacting the Arch Linux ARM mirror…"
+        progressMessage = "Preparing the bundled Arch Linux ARM image…"
         installMessage = nil
         installFailed = false
 
@@ -650,13 +669,13 @@ private struct IDEAboutView: View {
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("AOK IDE")
+                    Text("iIDE")
                         .font(.system(.largeTitle, design: .rounded).weight(.bold))
                     Text("A feasibility build that pairs the Runestone editor with the AOK-Workstation Linux backend.")
                         .foregroundColor(IDEChrome.dim)
                     Text("The editor is Runestone. The backend is iSH-AOK: a Linux guest with files, packages and a real shell. Nothing is compiled on the phone; IPA builds come from GitHub Actions.")
                         .font(.callout)
-                    Text("Default backend target: Arch Linux ARM (aarch64). You can install another filesystem from the Backend sheet, or open the terminal from the drawer.")
+                    Text("Default backend: the bundled Arch Linux ARM (aarch64) image, imported automatically on first launch. You can install another filesystem from the Backend sheet, or open the terminal from the drawer.")
                         .font(.callout)
                     Text("Unsigned build")
                         .font(.headline)

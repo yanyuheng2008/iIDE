@@ -1,6 +1,6 @@
 name: Build IDE (unsigned)
 
-# Feasibility build for the AOK IDE: Runestone editor + iSH-AOK backend, with
+# Feasibility build for iIDE: Runestone editor + iSH-AOK backend, with
 # no code signing at all. This job intentionally does NOT archive, export or
 # ad-hoc sign anything. The .app zip it publishes is for inspection and for
 # re-signing outside CI (AltStore, SideStore, Sideloadly, a developer team).
@@ -15,6 +15,7 @@ on:
     branches: [working, master, main]
     paths:
       - 'app/IDE/**'
+      - 'archlinuxarm-minirootfs-latest-aarch64.tar.xz'
       - 'app/Roots.m'
       - 'app/AppDelegate.m'
       - 'app/SceneDelegate.m'
@@ -24,6 +25,7 @@ on:
   pull_request:
     paths:
       - 'app/IDE/**'
+      - 'archlinuxarm-minirootfs-latest-aarch64.tar.xz'
       - 'app/Roots.m'
       - 'app/AppDelegate.m'
       - 'app/SceneDelegate.m'
@@ -75,6 +77,14 @@ jobs:
       - name: Configure deps/dash
         run: cd deps/dash && ../../tools/configure-dash.sh --quiet
 
+      - name: Verify the bundled default filesystem
+        run: |
+          test -f archlinuxarm-minirootfs-latest-aarch64.tar.xz || {
+            echo "::error::archlinuxarm-minirootfs-latest-aarch64.tar.xz is missing from the repository root. iIDE needs it for first-run auto-install."
+            exit 1
+          }
+          ls -lh archlinuxarm-minirootfs-latest-aarch64.tar.xz
+
       # Runestone is a Swift package dependency in the project. Resolve it
       # explicitly so a package-resolution failure is a clearly labelled step
       # rather than a compile error buried in xcodebuild output.
@@ -104,33 +114,33 @@ jobs:
       - name: Verify the product is unsigned and present
         run: |
           set -euo pipefail
-          APP_PATH="build/Build/Products/Release-iphoneos/iSH-AOK.app"
+          APP_PATH="build/Build/Products/Release-iphoneos/iIDE.app"
           test -d "$APP_PATH"
-          test -x "$APP_PATH/iSH-AOK"
+          test -x "$APP_PATH/iIDE"
           echo "Built: $APP_PATH"
-          ls -lh "$APP_PATH/iSH-AOK"
+          ls -lh "$APP_PATH/iIDE"
 
       - name: Package unsigned .app and .ipa
         run: |
           set -euo pipefail
-          APP_PATH="build/Build/Products/Release-iphoneos/iSH-AOK.app"
+          APP_PATH="build/Build/Products/Release-iphoneos/iIDE.app"
           SHORT_SHA="${GITHUB_SHA::7}"
           # Keep a plain .app zip for inspection and a Payload/ IPA for tools
           # that expect that layout. Neither file is signed.
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "AOK-IDE-unsigned-${SHORT_SHA}.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "iIDE-unsigned-${SHORT_SHA}.zip"
           rm -rf Payload
           mkdir Payload
           cp -R "$APP_PATH" Payload/
-          zip -qry "AOK-IDE-unsigned-${SHORT_SHA}.ipa" Payload
-          ls -lh AOK-IDE-unsigned-*
+          zip -qry "iIDE-unsigned-${SHORT_SHA}.ipa" Payload
+          ls -lh iIDE-unsigned-*
 
       - name: Upload unsigned build
         uses: actions/upload-artifact@v4
         with:
-          name: AOK-IDE-unsigned-${{ github.sha }}
+          name: iIDE-unsigned-${{ github.sha }}
           path: |
-            AOK-IDE-unsigned-*.zip
-            AOK-IDE-unsigned-*.ipa
+            iIDE-unsigned-*.zip
+            iIDE-unsigned-*.ipa
             xcodebuild-ide.log
           if-no-files-found: error
           retention-days: 14

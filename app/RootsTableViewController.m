@@ -488,8 +488,32 @@ static void RootConfirmAndDelete(UIViewController *host, NSString *rootName,
     [self.tableView reloadData];
 }
 
+- (void)_closeModal:(__unused id)sender {
+    UIViewController *presenting = self.navigationController.presentingViewController ?: self.presentingViewController;
+    [presenting dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (void)_installModalCloseButtonIfNeeded {
+    // The Filesystems screen is normally a Workspace applet or the window's
+    // initial root picker; when the IDE presents it as a sheet there is no
+    // back button to inherit.  Add a Close button here as well as on
+    // IDECloseNavigationController, so the control survives a nav item being
+    // replaced after that controller's viewDidLoad.
+    UINavigationController *navigationController = self.navigationController;
+    if (navigationController == nil ||
+            navigationController.presentingViewController == nil ||
+            navigationController.viewControllers.firstObject != self ||
+            self.navigationItem.leftBarButtonItem != nil)
+        return;
+    self.navigationItem.leftBarButtonItem =
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
+                                                      target:self
+                                                      action:@selector(_closeModal:)];
+}
+
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self _installModalCloseButtonIfNeeded];
     // Re-scan /AOK/persist/roots: archives may have been dropped in from the guest
     // (wget/scp/Files) since this screen was last shown.
     [self reloadCachedRootArchives];
@@ -1182,9 +1206,9 @@ static UIColor *RootRowInUseAccentColor(void) {
     // this row aborting the app (#625). Say why instead.
     NSURL *storage = ContainerIsSharedAppGroup() ? NSFileProviderManager.defaultManager.documentStorageURL : nil;
     // The root lives one level down, in the single domain's folder. That folder
-    // is named by the domain's identifier (com.aokide.ide, see Roots.m), not by
+    // is named by the domain's identifier (com.lyann.iide, see Roots.m), not by
     // the name the Files app shows.
-    NSURL *url = [[storage URLByAppendingPathComponent:@"com.aokide.ide"]
+    NSURL *url = [[storage URLByAppendingPathComponent:@"com.lyann.iide"]
                   URLByAppendingPathComponent:self.rootName];
     NSURLComponents *components = url != nil ? [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO] : nil;
     components.scheme = @"shareddocuments";

@@ -10,7 +10,7 @@
 //
 //  The channel is a directory and a Darwin notification. The harness writes
 //  one command line to <app data>/tmp/workspace-test/cmd.txt, then posts
-//  "com.aokide.ide.workspace-test" (simctl spawn ... notifyutil -p). The app
+//  "com.lyann.iide.workspace-test" (simctl spawn ... notifyutil -p). The app
 //  answers in result-<seq>.json beside it. A command line is
 //  "<seq> <verb> [args...]"; windows are named by the "id" a dump gave them,
 //  which lasts for this run only -- after a relaunch the harness finds a
@@ -128,7 +128,7 @@
 - (NSString *)roleForTab:(TerminalViewController *)tab;
 @end
 
-static NSString *const ISHWorkspaceTestNotification = @"com.aokide.ide.workspace-test";
+static NSString *const ISHWorkspaceTestNotification = @"com.lyann.iide.workspace-test";
 static NSString *const ISHWorkspaceTestServerID = @"aok-test-server";
 static const void *ISHWorkspaceTestIdKey = &ISHWorkspaceTestIdKey;
 static NSInteger ISHWorkspaceTestNextId = 1;

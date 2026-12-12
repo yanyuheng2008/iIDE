@@ -126,7 +126,7 @@ static void notification_registry_init(void) {
     dispatch_once(&once, ^{
         g_registry_lock = [NSLock new];
         g_defaults_lock = [NSLock new];
-        g_registry_queue = dispatch_queue_create("com.aokide.ide.notification-categories",
+        g_registry_queue = dispatch_queue_create("com.lyann.iide.notification-categories",
                                                  DISPATCH_QUEUE_SERIAL);
         g_categories = [NSMutableDictionary dictionary];
         g_action_urls = [NSMutableDictionary dictionary];

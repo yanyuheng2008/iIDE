@@ -45,7 +45,15 @@ FOUNDATION_EXPORT void IDERunGuestCommand(NSString *command,
                                           NSInteger timeoutSeconds,
                                           void (^completion)(NSString *output, BOOL ok, NSString *status));
 
-// Downloads and imports the recommended Arch Linux ARM (aarch64) backend.
+// Ensures at least one backend exists.  On a fresh install this imports the
+// bundled Arch Linux ARM (aarch64) image and sets it as the default root, so a
+// first launch can go straight to a working terminal.  Safe to call from the
+// UI and from the Terminal path; calls are serialized, and after the first
+// successful import later calls return immediately.
+FOUNDATION_EXPORT void IDEEnsureDefaultBackendInstalled(void (^ _Nullable progressHandler)(double fraction, NSString *message),
+                                                       void (^ _Nullable completion)(BOOL success, NSString *message));
+
+// Imports the bundled Arch Linux ARM (aarch64) backend.
 // progressHandler is called on the main queue with a fraction in 0...1 and a
 // message; completion is called on the main queue exactly once.  Installing a
 // root while the app is already booted changes what the NEXT launch boots.

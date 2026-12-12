@@ -16,7 +16,7 @@ AOK VM，姊妹应用（完整的虚拟机：基于 QEMU 与 AOK gadget 引擎�
 
 - 分支专属的应用标识:
   - 应用名 `AOK-Workstation`（主屏幕上显示为 `Workstation`；Xcode 产品仍为 `iSH-AOK`）
-  - Bundle root `com.aokide.ide`
+  - Bundle root `com.lyann.iide`
 - **五种客户机架构**，全部基于 JIT：`i386`、`amd64`（x86_64）、`arm64`（aarch64）、`riscv64` 和 `ppc64le`（64 位小端 PowerPC）。
 - **原生程序**：zsh、dash（预配置脚本会让它成为 `sh`），以及携带 OpenSSH（`ssh`、`scp`、`sftp`、`ssh-keygen`、`ssh-copy-id`）、Nextvi 编辑器和与 GNU 兼容的 `sed`、`grep`、`find`、`ls`、`tar`、`gzip`、`diff`、`awk` 及大部分 coreutils 的 SmallCLUE busybox 风格工具箱，都作为宿主代码编译进应用，并由客户机的 `execve` 经 `/AOK/native/<名称>` 分发。它们是运行在客户机任务线程上的宿主函数，而不是客户机二进制，因此以全速运行，无需逐条指令翻译。bash 拥有同样的原生实现，但自 556 起发布的构建不再包含它——参见[原生 bash 与许可证](#原生-bash-与许可证)。
 - **原生模式**（558）：完全没有 Linux 发行版的根文件系统。它的 `/bin` 和 `/usr/bin` 就是原生程序——约 140 个日常命令、ssh、git、curl、编辑器——由 SmallCLUE 的 `init` 作为 pid 1 运行 runit 式的服务，登录 shell 是原生 zsh。无需下载任何东西；从 567 起，全新安装会直接启动它，不再显示文件系统选择界面。它也列在“官方发行版”下（**AOK-Workstation Native**），Boot Images 可以在它旁边添加发行版。从 566 起，它通过安装在旁边的伴随 Devuan 文件系统提供 `apt` 和 Wayland 桌面，并有自己的 sshd（Settings → sshd）；从 567 起，伴随文件系统还带有 AOK-Workstation 自己的 apt 仓库，`sudo apt install pscal` 即可安装 PSCAL。参见 `/AOK/docs/native-mode.md` 和 `/AOK/docs/native-companion.md`。
@@ -181,7 +181,7 @@ brew install meson ninja llvm libarchive
 分支专属的重要设置：
 
 - Bundle ID 由 [app/iSH.xcconfig](app/iSH.xcconfig) 决定。
-- `ROOT_BUNDLE_IDENTIFIER` 默认为 `com.aokide.ide`。
+- `ROOT_BUNDLE_IDENTIFIER` 默认为 `com.lyann.iide`。
 - 项目使用分支专属的调试配置 `Debug-ApplePleaseFixFB19282108`。
 
 面向真机的命令行构建：
@@ -436,11 +436,13 @@ sh /AOK/tests/setup-regressions.sh --only fs_conformance,futex_core --run
 
 ## 使用根文件系统
 
-应用内置：Alpine 3.24.2 与 Devuan 6（excalibur），仅 `aarch64`。Xcode 的
-"Download Root" 阶段会安装这两个压缩包，并从 Resources 中删除 i386 和 x86_64 的压缩包，
-因此在下载任何东西之前，设备上只有这两个。同样这两个发行版的 `i386`、`x86_64` 和
-`riscv64` 版本（Alpine 同时有 3.24.2 和 3.23.3），以及 Arch 和 PSCAL + SmallCLUE，
-都可在应用内下载，目录见 [deps/rootfs-manifest](deps/rootfs-manifest)。在启动环境中设置
+应用内置：Arch Linux ARM（`archlinuxarm-minirootfs-latest-aarch64`）、
+Alpine 3.24.2 与 Devuan 6（excalibur），仅 `aarch64`。Xcode 的
+"Download Root" 阶段会安装这三个压缩包，并从 Resources 中删除 i386 和 x86_64 的压缩包，
+因此在下载任何东西之前，设备上只有这三个。其他发行版的 `i386`、`x86_64` 和
+`riscv64` 版本（Alpine 同时有 3.24.2 和 3.23.3），以及 PSCAL + SmallCLUE，
+都可在应用内下载，目录见 [deps/rootfs-manifest](deps/rootfs-manifest)。内置 Arch 条目优先于
+同标识的清单条目，并且是 iIDE 首次启动的默认文件系统。在启动环境中设置
 `ISH_BOOT_ROOT=<名称>` 可以只在这一次启动时引导指定的根文件系统，而不改变默认设置；
 真机测试就是这样依次引导每个根文件系统的。
 

@@ -69,12 +69,12 @@ static NSString *kDefaultRoot = @"Default Root";
 // of registering one domain per root (which spammed the Files sidebar). The
 // identifier also names the domain's folder, which Browse Files builds its path
 // from (RootsTableViewController.m).
-static NSString *const kISHFileProviderDomainIdentifier = @"com.aokide.ide";
+static NSString *const kISHFileProviderDomainIdentifier = @"com.lyann.iide";
 // The identifier is the app's bundle identifier, so this fork cannot collide
 // with the original AOK-Workstation File Provider domain. The display name is
 // the domain's own: Files labels the location with the app's Home Screen name,
-// "AOK IDE".
-static NSString *const kISHFileProviderDomainDisplayName = @"AOK IDE";
+// "iIDE".
+static NSString *const kISHFileProviderDomainDisplayName = @"iIDE";
 static NSString *const kBundledRootIdentifierKey = @"identifier";
 static NSString *const kBundledRootDisplayNameKey = @"displayName";
 static NSString *const kBundledRootArchiveNameKey = @"archiveName";
@@ -378,28 +378,25 @@ static NSArray<NSDictionary<NSString *, NSString *> *> *BuildRootChoices(void) {
                 kBundledRootTierKey: kBundledRootTierOfficial,
             },
             @{
-                // The IDE's recommended backend.  Arch Linux ARM publishes one
-                // rolling aarch64 image, so there is no version or series key:
-                // importName is stable and a second install gets the usual
-                // "_2" suffix.  It is deliberately a catalog entry rather than
-                // a bundled archive (831 MB does not belong in the IPA), so
-                // selecting it downloads through DownloadBundledArchive first.
+                // iIDE's default backend.  The image is the repository's
+                // archlinuxarm-minirootfs-latest-aarch64.tar.xz, copied into
+                // the app bundle by the target's "Download Root" phase -- no
+                // network fetch and no 831 MB download on first launch.
                 //
-                // The URL is the official redirector.  It currently redirects
-                // to a plain-HTTP mirror, which app/Info.plist permits via
-                // NSAllowsArbitraryLoads; keep that in mind if the transport
-                // policy is ever tightened.
+                // Arch Linux ARM is a rolling aarch64 image, so there is no
+                // series/version key: importName is stable and a second install
+                // gets the usual "_2" suffix.  This entry is deliberately first
+                // in the list and official-tier: PreferredDefaultRootName
+                // already prefers its identifier whenever it is installed.
                 kBundledRootIdentifierKey: @"archlinuxarm64",
                 kBundledRootDisplayNameKey: @"Arch Linux ARM (aarch64)",
-                kBundledRootArchiveNameKey: @"ArchLinuxARM-aarch64-latest",
-                kBundledRootImportNameKey: @"ArchLinuxARM",
+                kBundledRootArchiveNameKey: @"archlinuxarm-minirootfs-latest-aarch64",
+                kBundledRootImportNameKey: @"iIDE-Arch",
                 kBundledRootInitialWindowKey: @"session-shell",
                 kBundledRootGuestABIKey: @"arm64",
                 kBundledRootFamilyKey: @"archlinuxarm",
                 kBundledRootFamilyDisplayNameKey: @"Arch Linux ARM",
-                kBundledRootTierKey: kBundledRootTierCommunity,
-                kBundledRootDownloadURLKey: @"http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz",
-                kBundledRootDownloadSizeKey: @"831 MB",
+                kBundledRootTierKey: kBundledRootTierOfficial,
             },
         ] mutableCopy];
     // A bundled image wins over a manifest entry with the same identifier.
@@ -1410,7 +1407,7 @@ static NSString *ISHFileProviderErrorText(NSError *error) {
             }];
         };
 
-        // Keep exactly one domain (identifier "com.aokide.ide", named "AOK IDE");
+        // Keep exactly one domain (identifier "com.lyann.iide", named "iIDE");
         // remove everything else, including the legacy one-domain-per-root
         // entries from older builds.
         NSFileProviderDomain *ourDomain = nil;

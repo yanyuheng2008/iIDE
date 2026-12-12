@@ -867,7 +867,7 @@ def main():
     dv.add_argument("--device-dir", default="/tmp/ish-remote")
     dv.add_argument("--recover", choices=["devicectl", "notify", "none"], default="notify")
     dv.add_argument("--device-udid", help="device UDID (for --recover devicectl)")
-    dv.add_argument("--device-bundle", default="com.aokide.ide", help="bundle id (devicectl)")
+    dv.add_argument("--device-bundle", default="com.lyann.iide", help="bundle id (devicectl)")
     dv.add_argument("--dry-run", action="store_true",
                     help="print ssh/scp/devicectl commands without executing")
     cf = sub.add_parser("conform"); cf.set_defaults(fn=cmd_conform)

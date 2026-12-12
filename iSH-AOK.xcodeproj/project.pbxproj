@@ -767,7 +767,7 @@
 		BB6DB260216435330047A611 /* libiconv.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libiconv.tbd; path = usr/lib/libiconv.tbd; sourceTree = SDKROOT; };
 		BB78AB291FAD22440013E782 /* TerminalView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TerminalView.h; sourceTree = "<group>"; };
 		BB78AB2A1FAD22440013E782 /* TerminalView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = TerminalView.m; sourceTree = "<group>"; };
-		BB792B501F96D90D00FFB7A4 /* iSH-AOK.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "iSH-AOK.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB792B501F96D90D00FFB7A4 /* iIDE.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "iIDE.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB792B531F96D90D00FFB7A4 /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
 		BB792B541F96D90D00FFB7A4 /* AppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
 		BB792B561F96D90D00FFB7A4 /* TerminalViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TerminalViewController.h; sourceTree = "<group>"; };
@@ -1203,7 +1203,7 @@
 		BB792B511F96D90D00FFB7A4 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				BB792B501F96D90D00FFB7A4 /* iSH-AOK.app */,
+				BB792B501F96D90D00FFB7A4 /* iIDE.app */,
 				BB88F4902154760800A341FD /* iSH-AOK.FileProvider.appex */,
 				BB13F7DC200AD81D003D1C4D /* libish.a */,
 				BBFB2C5B2590257E00545EAB /* libish_emu.a */,
@@ -1811,7 +1811,7 @@
 			);
 			name = "iSH-AOK";
 			productName = iSH;
-			productReference = BB792B501F96D90D00FFB7A4 /* iSH-AOK.app */;
+			productReference = BB792B501F96D90D00FFB7A4 /* iIDE.app */;
 			productType = "com.apple.product-type.application";
 		};
 		BB88F48F2154760800A341FD /* iSH-AOK.FileProvider */ = {
@@ -2170,17 +2170,19 @@
 			files = (
 			);
 			inputPaths = (
+				"$(SRCROOT)/archlinuxarm-minirootfs-latest-aarch64.tar.xz",
 				"$(SRCROOT)/alpine-minirootfs-3.24.2-aarch64.tar.xz",
 				"$(SRCROOT)/deps/rootfs-manifest/archives/devuan-minirootfs-6.0-aarch64.tar.xz",
 			);
 			name = "Download Root";
 			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/archlinuxarm-minirootfs-latest-aarch64.tar.xz",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/alpine-minirootfs-3.24.2-aarch64.tar.xz",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/devuan-minirootfs-6.0-aarch64.tar.xz",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "RESOURCES_DIR=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\nmkdir -p \"$RESOURCES_DIR\"\nrm -f \"$RESOURCES_DIR/root.tar.gz\"\nrm -f \"$RESOURCES_DIR/Alpine3.23.3(x86_64).tar.gz\"\nrm -f \"$RESOURCES_DIR/alpine-minirootfs-3.23.3-x86.tar.xz\"\nrm -f \"$RESOURCES_DIR/alpine-minirootfs-3.23.3-x86_64.tar.xz\"\nrm -f \"$RESOURCES_DIR/devuan-minirootfs-6.0-x86.tar.xz\"\nrm -f \"$RESOURCES_DIR/devuan-minirootfs-6.0-x86_64.tar.xz\"\nrm -f \"$RESOURCES_DIR/alpine-minirootfs-3.23.3-aarch64.tar.xz\"\nrm -f \"$RESOURCES_DIR/alpine-minirootfs-3.24.2-aarch64.tar.xz\"\nrm -f \"$RESOURCES_DIR/devuan-minirootfs-6.0-aarch64.tar.xz\"\ninstall -m 0644 \"$SRCROOT/alpine-minirootfs-3.24.2-aarch64.tar.xz\" \"$RESOURCES_DIR/alpine-minirootfs-3.24.2-aarch64.tar.xz\"\n# The Devuan image is in the rootfs-manifest submodule; this repository tracks no copy.\ninstall -m 0644 \"$SRCROOT/deps/rootfs-manifest/archives/devuan-minirootfs-6.0-aarch64.tar.xz\" \"$RESOURCES_DIR/devuan-minirootfs-6.0-aarch64.tar.xz\"\nxattr -c \"$RESOURCES_DIR/alpine-minirootfs-3.24.2-aarch64.tar.xz\" \"$RESOURCES_DIR/devuan-minirootfs-6.0-aarch64.tar.xz\" 2>/dev/null || true\n";
+			shellScript = "RESOURCES_DIR=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\nmkdir -p \"$RESOURCES_DIR\"\ntest -f \"$SRCROOT/archlinuxarm-minirootfs-latest-aarch64.tar.xz\" || { echo \"missing archlinuxarm-minirootfs-latest-aarch64.tar.xz\" >&2; exit 1; }\nrm -f \"$RESOURCES_DIR/root.tar.gz\"\nrm -f \"$RESOURCES_DIR/Alpine3.23.3(x86_64).tar.gz\"\nrm -f \"$RESOURCES_DIR/alpine-minirootfs-3.23.3-x86.tar.xz\"\nrm -f \"$RESOURCES_DIR/alpine-minirootfs-3.23.3-x86_64.tar.xz\"\nrm -f \"$RESOURCES_DIR/devuan-minirootfs-6.0-x86.tar.xz\"\nrm -f \"$RESOURCES_DIR/devuan-minirootfs-6.0-x86_64.tar.xz\"\nrm -f \"$RESOURCES_DIR/alpine-minirootfs-3.23.3-aarch64.tar.xz\"\nrm -f \"$RESOURCES_DIR/alpine-minirootfs-3.24.2-aarch64.tar.xz\"\nrm -f \"$RESOURCES_DIR/devuan-minirootfs-6.0-aarch64.tar.xz\"\nrm -f \"$RESOURCES_DIR/archlinuxarm-minirootfs-latest-aarch64.tar.xz\"\ninstall -m 0644 \"$SRCROOT/archlinuxarm-minirootfs-latest-aarch64.tar.xz\" \"$RESOURCES_DIR/archlinuxarm-minirootfs-latest-aarch64.tar.xz\"\ninstall -m 0644 \"$SRCROOT/alpine-minirootfs-3.24.2-aarch64.tar.xz\" \"$RESOURCES_DIR/alpine-minirootfs-3.24.2-aarch64.tar.xz\"\n# The Devuan image is in the rootfs-manifest submodule; this repository tracks no copy.\ninstall -m 0644 \"$SRCROOT/deps/rootfs-manifest/archives/devuan-minirootfs-6.0-aarch64.tar.xz\" \"$RESOURCES_DIR/devuan-minirootfs-6.0-aarch64.tar.xz\"\nxattr -c \"$RESOURCES_DIR/archlinuxarm-minirootfs-latest-aarch64.tar.xz\" \"$RESOURCES_DIR/alpine-minirootfs-3.24.2-aarch64.tar.xz\" \"$RESOURCES_DIR/devuan-minirootfs-6.0-aarch64.tar.xz\" 2>/dev/null || true\n";
 			showEnvVarsInLog = 0;
 		};
 		BBFB2C572590257E00545EAB /* ShellScript */ = {
@@ -2630,7 +2632,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aokide.ide";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lyann.iide";
 				SWIFT_OBJC_BRIDGING_HEADER = "fs/proc/MakeXcodeAutoCompleteWork-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -2651,7 +2653,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aokide.ide";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lyann.iide";
 				SWIFT_OBJC_BRIDGING_HEADER = "fs/proc/MakeXcodeAutoCompleteWork-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 			};
@@ -2666,7 +2668,7 @@
 				DEVELOPMENT_TEAM = UYU5FM4LQ4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT)";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aokide.ide";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lyann.iide";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
@@ -2835,7 +2837,7 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "AOK IDE";
+				INFOPLIST_KEY_CFBundleDisplayName = "iIDE";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -2845,8 +2847,8 @@
 					"$(inherited)",
 					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aokide.ide";
-				PRODUCT_NAME = "iSH-AOK";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lyann.iide";
+				PRODUCT_NAME = "iIDE";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_OBJC_BRIDGING_HEADER = "fs/proc/iSH-AOK-Bridging-Header.h";
@@ -2869,7 +2871,7 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "AOK IDE";
+				INFOPLIST_KEY_CFBundleDisplayName = "iIDE";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -2879,8 +2881,8 @@
 					"$(inherited)",
 					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aokide.ide";
-				PRODUCT_NAME = "iSH-AOK";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lyann.iide";
+				PRODUCT_NAME = "iIDE";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_OBJC_BRIDGING_HEADER = "fs/proc/iSH-AOK-Bridging-Header.h";
@@ -2900,7 +2902,7 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = app/FileProvider/Info.plist;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aokide.ide.FileProvider";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lyann.iide.FileProvider";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -2919,7 +2921,7 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = app/FileProvider/Info.plist;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aokide.ide.FileProvider";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lyann.iide.FileProvider";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;

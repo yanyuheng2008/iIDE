@@ -92,11 +92,11 @@ __attribute__((constructor)) static void ISHRefuseLockdown(void) {
 }
 #endif
 
-// Visible in Console.app with subsystem com.aokide.ide, category suspend.
+// Visible in Console.app with subsystem com.lyann.iide, category suspend.
 static os_log_t ISHSuspendLog(void) {
     static os_log_t log;
     static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{ log = os_log_create("com.aokide.ide", "suspend"); });
+    dispatch_once(&onceToken, ^{ log = os_log_create("com.lyann.iide", "suspend"); });
     return log;
 }
 
@@ -2250,7 +2250,7 @@ static NSURL *AOKSharedFakefsDirectoryURL(void) {
     static dispatch_queue_t queue;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        queue = dispatch_queue_create("com.aokide.ide.Diagnostics", DISPATCH_QUEUE_SERIAL);
+        queue = dispatch_queue_create("com.lyann.iide.Diagnostics", DISPATCH_QUEUE_SERIAL);
     });
     return queue;
 }
@@ -5251,7 +5251,7 @@ static TerminalViewController *CreateTerminalViewController(void) {
         return YES;
 
     if (self.localDnsServerQueue == nil)
-        self.localDnsServerQueue = dispatch_queue_create("com.aokide.ide.local-dns", DISPATCH_QUEUE_SERIAL);
+        self.localDnsServerQueue = dispatch_queue_create("com.lyann.iide.local-dns", DISPATCH_QUEUE_SERIAL);
 
     int fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0)
@@ -5325,7 +5325,7 @@ static TerminalViewController *CreateTerminalViewController(void) {
         if (self.pathMonitor == nil) {
             self.pathMonitor = nw_path_monitor_create();
             if (self.pathMonitorQueue == nil)
-                self.pathMonitorQueue = dispatch_queue_create("com.aokide.ide.dns-monitor", DISPATCH_QUEUE_SERIAL);
+                self.pathMonitorQueue = dispatch_queue_create("com.lyann.iide.dns-monitor", DISPATCH_QUEUE_SERIAL);
             __weak typeof(self) weakSelf = self;
             nw_path_monitor_set_update_handler(self.pathMonitor, ^(nw_path_t path) {
                 __strong typeof(weakSelf) self = weakSelf;
@@ -5673,11 +5673,10 @@ static const NSUInteger ISHDnsRefreshRetryLimit = 8;
     // No filesystem: AOK-Workstation Native, rather than the Filesystems screen. The
     // first window is the one the picker gives the native root, unless the
     // person already chose the Workspace or the Wayland display.
-    // The IDE has its own first-run flow: it opens on the editor and offers
-    // Arch Linux ARM (plus every other catalog root) from the Backend sheet.
-    // Creating AOK Native here would silently choose a backend for that flow
-    // and hide the "install a distribution" step behind a generic shell, so
-    // only the classic UI gets the automatic native fallback.
+    // iIDE has its own first-run flow: it opens on the editor and imports the
+    // bundled Arch Linux ARM image automatically.  Creating AOK Native here
+    // would silently choose a different backend for that flow, so only the
+    // classic UI gets the automatic native fallback.
     NSString *nativeInitialWindow = ISHIDEShouldLaunchAsDefault()
         ? nil
         : [Roots.instance provisionNativeRootIfEmpty];

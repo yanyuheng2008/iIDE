@@ -458,7 +458,7 @@ static NSString *ISHFileProviderNormalizedGuestPath(NSString *path) {
 
 - (NSString *)filename {
     if (self.isDomainRoot)
-        return @"AOK IDE";
+        return @"iIDE";
     if (self.isRoot) {
         if ([self.rootName isEqualToString:ISHFileProviderPersistRootName])
             return NSLocalizedString(@"Persist", @"Folder name in the Files app for the shared persistent storage (/AOK/persist)");

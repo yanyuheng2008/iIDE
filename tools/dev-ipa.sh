@@ -68,7 +68,7 @@ build() {
     short_sha=$(git rev-parse --short HEAD)
     ipa_name="iSH-AOK-dev-${short_sha}.ipa"
     derived="$work_dir/dd"
-    app_path="$derived/Build/Products/Release-iphoneos/iSH-AOK.app"
+    app_path="$derived/Build/Products/Release-iphoneos/iIDE.app"
     mkdir -p "$work_dir"
 
     # The same preparation as build-dev-ipa.yml; see its comments for why each
@@ -121,8 +121,8 @@ build() {
     rm -f "$work_dir/$ipa_name"
     (cd "$stage" && zip -qry "$work_dir/$ipa_name" Payload)
     # Check what was zipped, not what was built.
-    unzip -l "$work_dir/$ipa_name" | grep -q ' Payload/iSH-AOK.app/iSH-AOK$' \
-        || fail "$ipa_name has no Payload/iSH-AOK.app/iSH-AOK"
+    unzip -l "$work_dir/$ipa_name" | grep -q ' Payload/iIDE.app/iIDE$' \
+        || fail "$ipa_name has no Payload/iIDE.app/iIDE"
     note "built $work_dir/$ipa_name ($(du -h "$work_dir/$ipa_name" | cut -f1))"
 }
 
@@ -144,7 +144,7 @@ publish() {
     git fetch -q origin working
     sha=$(git rev-parse --verify -q "${short_sha}^{commit}") || fail "commit $short_sha is not in this checkout"
     git merge-base --is-ancestor "$sha" origin/working || fail "$short_sha is not on origin/working: push it first"
-    unzip -l "$ipa" | grep -q ' Payload/iSH-AOK.app/iSH-AOK$' || fail "$ipa_name has no Payload/iSH-AOK.app/iSH-AOK"
+    unzip -l "$ipa" | grep -q ' Payload/iIDE.app/iIDE$' || fail "$ipa_name has no Payload/iIDE.app/iIDE"
 
     published=$(date -u '+%Y-%m-%d %H:%M UTC')
     body="Unsigned development build from commit ${short_sha} on \`working\`, published ${published}. Re-sign with AltStore, SideStore, or Sideloadly before installing. This release is replaced by each new development build."

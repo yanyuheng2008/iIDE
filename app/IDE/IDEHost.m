@@ -14,7 +14,7 @@
 
 static NSString *const kIDEEnabledDefaultsKey = @"ISHIDEEnabled";
 static NSString *const kIDEArchChoiceIdentifier = @"archlinuxarm64";
-static NSString *const kIDEArchImportName = @"ArchLinuxARM";
+static NSString *const kIDEArchImportName = @"iIDE-Arch";
 
 #pragma mark - Presenters
 
@@ -27,6 +27,10 @@ static NSString *const kIDEArchImportName = @"ArchLinuxARM";
 
 @implementation IDECloseNavigationController
 
+- (void)ideClose:(__unused id)sender {
+    [self dismissViewControllerAnimated:YES completion:nil];
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     UIBarButtonItem *close = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
@@ -35,8 +39,14 @@ static NSString *const kIDEArchImportName = @"ArchLinuxARM";
     self.topViewController.navigationItem.leftBarButtonItem = close;
 }
 
-- (void)ideClose:(__unused id)sender {
-    [self dismissViewControllerAnimated:YES completion:nil];
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    if (self.topViewController.navigationItem.leftBarButtonItem == nil) {
+        self.topViewController.navigationItem.leftBarButtonItem =
+            [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
+                                                          target:self
+                                                          action:@selector(ideClose:)];
+    }
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
@@ -110,7 +120,7 @@ NSString *IDEProjectsDirectoryPath(void) {
 }
 
 NSString *IDEProjectGuestPath(NSString *projectName) {
-    return [@"/AOK/persist/ide" stringByAppendingPathComponent:projectName ?: @"AOKIDE"];
+    return [@"/AOK/persist/ide" stringByAppendingPathComponent:projectName ?: @"iIDE"];
 }
 
 #pragma mark - Backend
@@ -169,7 +179,7 @@ void IDERunGuestCommand(NSString *command,
     }];
 }
 
-#pragma mark - Arch installer
+#pragma mark - Default backend installer
 
 @interface IDEInstallProgressReporter : NSObject <ProgressReporter>
 @property (atomic) BOOL cancelled;
@@ -193,54 +203,101 @@ void IDERunGuestCommand(NSString *command,
 
 @end
 
-void IDEInstallArchLinux(void (^progressHandler)(double fraction, NSString *message),
-                         void (^completion)(BOOL success, NSString *message)) {
+// One serial queue for every import: the auto-start import, the Backend sheet's
+// button and a Terminal tap that arrives while the first import is still
+// running all wait for one another instead of unpacking the same image twice.
+static dispatch_queue_t IDEBackendInstallQueue(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        queue = dispatch_queue_create("com.lyann.iide.backend-install", DISPATCH_QUEUE_SERIAL);
+    });
+    return queue;
+}
+
+static BOOL IDEInstallArchOnQueue(IDEInstallProgressReporter *reporter,
+                                  NSString **outInstalledName,
+                                  NSError **outError) {
+    NSArray<NSString *> *before = Roots.instance.roots.array ?: @[];
+    NSError *error = nil;
+    BOOL success = [Roots.instance importBundledRootChoice:kIDEArchChoiceIdentifier
+                                                     error:&error
+                                          progressReporter:reporter];
+    if (!success) {
+        if (outError != NULL)
+            *outError = error;
+        return NO;
+    }
+    NSString *installedName = nil;
+    NSMutableArray<NSString *> *added = [Roots.instance.roots.array mutableCopy] ?: [NSMutableArray array];
+    [added removeObjectsInArray:before];
+    installedName = added.lastObject;
+    if (installedName.length == 0) {
+        for (NSString *name in Roots.instance.roots) {
+            if ([name isEqualToString:kIDEArchImportName] ||
+                [name hasPrefix:[kIDEArchImportName stringByAppendingString:@"_"]]) {
+                installedName = name;
+                break;
+            }
+        }
+    }
+    if (outInstalledName != NULL)
+        *outInstalledName = installedName;
+    return YES;
+}
+
+static NSString *IDEArchInstallMessage(BOOL success, NSString *installedName, NSError *error) {
+    if (success) {
+        if (installedName.length != 0) {
+            return [NSString stringWithFormat:
+                NSLocalizedString(@"%@ is installed and set to boot next. Quit and reopen the app to use it as the backend.", @"IDE Arch install success; %@ is a filesystem name"),
+                installedName];
+        }
+        return NSLocalizedString(@"Arch Linux ARM is installed and set to boot next.", @"IDE Arch install success without a name");
+    }
+    return error.localizedDescription.length != 0
+        ? error.localizedDescription
+        : NSLocalizedString(@"The Arch Linux ARM image could not be installed.", @"IDE Arch install failure");
+}
+
+static void IDEInstallArchLinuxOnQueue(void (^progressHandler)(double fraction, NSString *message),
+                                       void (^completion)(BOOL success, NSString *message)) {
     IDEInstallProgressReporter *reporter = [IDEInstallProgressReporter new];
     reporter.progressHandler = progressHandler;
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSArray<NSString *> *before = Roots.instance.roots.array ?: @[];
-        NSError *error = nil;
-        BOOL success = [Roots.instance importBundledRootChoice:kIDEArchChoiceIdentifier
-                                                         error:&error
-                                              progressReporter:reporter];
-        NSString *installedName = nil;
-        if (success) {
-            NSMutableArray<NSString *> *added = [Roots.instance.roots.array mutableCopy] ?: [NSMutableArray array];
-            [added removeObjectsInArray:before];
-            installedName = added.lastObject;
-            if (installedName.length == 0) {
-                // Reinstalling Arch when one is already present adds a "_2"
-                // root; otherwise pick the canonical name so the default does
-                // not remain some unrelated distribution.
-                for (NSString *name in Roots.instance.roots) {
-                    if ([name isEqualToString:kIDEArchImportName] ||
-                        [name hasPrefix:[kIDEArchImportName stringByAppendingString:@"_"]]) {
-                        installedName = name;
-                        break;
-                    }
-                }
-            }
+    NSString *installedName = nil;
+    NSError *error = nil;
+    BOOL success = IDEInstallArchOnQueue(reporter, &installedName, &error);
+    NSString *message = IDEArchInstallMessage(success, installedName, error);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (success && installedName.length != 0)
+            Roots.instance.defaultRoot = installedName;
+        if (completion != nil)
+            completion(success, message);
+    });
+}
+
+void IDEInstallArchLinux(void (^progressHandler)(double fraction, NSString *message),
+                         void (^completion)(BOOL success, NSString *message)) {
+    dispatch_async(IDEBackendInstallQueue(), ^{
+        IDEInstallArchLinuxOnQueue(progressHandler, completion);
+    });
+}
+
+void IDEEnsureDefaultBackendInstalled(void (^progressHandler)(double fraction, NSString *message),
+                                      void (^completion)(BOOL success, NSString *message)) {
+    dispatch_async(IDEBackendInstallQueue(), ^{
+        if (Roots.instance.roots.count > 0) {
+            NSString *name = IDECurrentBackendName();
+            NSString *message = [NSString stringWithFormat:
+                NSLocalizedString(@"Using existing backend %@.", @"IDE backend already present; %@ is a filesystem name"),
+                name];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (completion != nil)
+                    completion(YES, message);
+            });
+            return;
         }
-        NSString *message;
-        if (success) {
-            if (installedName.length != 0) {
-                message = [NSString stringWithFormat:
-                    NSLocalizedString(@"%@ is installed and set to boot next. Quit and reopen the app to use it as the backend.", @"IDE Arch install success; %@ is a filesystem name"),
-                    installedName];
-            } else {
-                message = NSLocalizedString(@"Arch Linux ARM is installed and set to boot next.", @"IDE Arch install success without a name");
-            }
-        } else {
-            message = error.localizedDescription.length != 0
-                ? error.localizedDescription
-                : NSLocalizedString(@"The Arch Linux ARM image could not be installed.", @"IDE Arch install failure");
-        }
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (success && installedName.length != 0)
-                Roots.instance.defaultRoot = installedName;
-            if (completion != nil)
-                completion(success, message);
-        });
+        IDEInstallArchLinuxOnQueue(progressHandler, completion);
     });
 }
 
@@ -266,15 +323,58 @@ void IDEOpenBackendManager(void (^completion)(void)) {
     [presenter presentViewController:navigationController animated:YES completion:nil];
 }
 
-void IDEOpenTerminal(void) {
-    UIViewController *presenter = IDEPresenter();
-    if (presenter == nil)
-        return;
+static void IDEPresentTerminal(UIViewController *presenter) {
     UIViewController *terminal = [[UIStoryboard storyboardWithName:@"Terminal" bundle:nil] instantiateInitialViewController];
     if (terminal == nil)
         return;
     IDECloseNavigationController *navigationController =
         [[IDECloseNavigationController alloc] initWithRootViewController:terminal];
     navigationController.modalPresentationStyle = UIModalPresentationFullScreen;
-    [presenter presentViewController:navigationController animated:YES completion:nil];
+    [presenter presentViewController:navigationController animated:YES completion:^{
+        // TerminalViewController does NOT start a session in viewDidLoad when
+        // it is presented directly (the full-screen path in SceneDelegate does
+        // this itself).  Without this call the startup overlay sat on screen
+        // for ever: boot had happened, but no shell had been asked for.
+        if ([terminal isKindOfClass:TerminalViewController.class])
+            [(TerminalViewController *) terminal startNewSession];
+    }];
+}
+
+void IDEOpenTerminal(void) {
+    UIViewController *presenter = IDEPresenter();
+    if (presenter == nil)
+        return;
+
+    if (IDEHasBackend()) {
+        IDEPresentTerminal(presenter);
+        return;
+    }
+
+    // First run has no root yet.  Rather than opening a terminal that cannot
+    // boot, install the bundled default filesystem first and then continue to
+    // the terminal the person asked for.
+    UIAlertController *wait = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Preparing iIDE", @"Terminal first-run preparation title")
+                                                                  message:NSLocalizedString(@"Installing the bundled Arch Linux ARM filesystem…", @"Terminal first-run preparation message")
+                                                           preferredStyle:UIAlertControllerStyleAlert];
+    [presenter presentViewController:wait animated:YES completion:^{
+        IDEEnsureDefaultBackendInstalled(^(double fraction, NSString *message) {
+            NSString *percent = [NSString stringWithFormat:@"%.0f%%", MAX(0.0, MIN(1.0, fraction)) * 100.0];
+            NSString *text = message.length != 0
+                ? [NSString stringWithFormat:@"%@\n\n%@", message, percent]
+                : NSLocalizedString(@"Installing the bundled Arch Linux ARM filesystem…", @"Terminal first-run preparation message");
+            wait.message = text;
+        }, ^(BOOL success, NSString *message) {
+            [wait dismissViewControllerAnimated:YES completion:^{
+                if (success && IDEHasBackend()) {
+                    IDEOpenTerminal();
+                    return;
+                }
+                UIAlertController *alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Could not prepare iIDE", @"Default filesystem install failure title")
+                                                                               message:message.length != 0 ? message : NSLocalizedString(@"The default filesystem could not be installed.", @"Default filesystem install failure fallback")
+                                                                        preferredStyle:UIAlertControllerStyleAlert];
+                [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"OK", @"Alert button") style:UIAlertActionStyleDefault handler:nil]];
+                [presenter presentViewController:alert animated:YES completion:nil];
+            }];
+        });
+    }];
 }

@@ -14,7 +14,7 @@ This fork is not just a rebrand. It carries fork-specific behavior, bundled root
 
 - Fork-specific app identity:
   - app name `AOK-Workstation` (`Workstation` on the Home Screen; the Xcode product is still `iSH-AOK`)
-  - bundle root `com.aokide.ide`
+  - bundle root `com.lyann.iide`
 - **Five guest architectures**, all JIT: `i386`, `amd64` (x86_64), `arm64` (aarch64), `riscv64`, and `ppc64le` (64-bit little-endian PowerPC).
 - **Native programs**: zsh, dash (which provisioning makes `sh`) and SmallCLUE's busybox-style toolbox — which carries OpenSSH (`ssh`, `scp`, `sftp`, `ssh-keygen`, `ssh-copy-id`), the Nextvi editor, and GNU-compatible `sed`, `grep`, `find`, `ls`, `tar`, `gzip`, `diff`, `awk` and most of coreutils — are compiled into the app as host code and dispatched from guest `execve` through `/AOK/native/<name>`. They are host functions on a guest task's thread, not guest binaries, so they run at full speed instead of being translated instruction by instruction. bash has the same native implementation, but the shipped build has not included it since 556 — see [Native bash and licensing](#native-bash-and-licensing).
 - **Native mode** (558): a root with no Linux distribution at all. Its `/bin` and `/usr/bin` are the native programs — about 140 everyday commands, ssh, git, curl, editors — with SmallCLUE's `init` as pid 1, runit-style services, and native zsh as the login shell. Nothing is downloaded, and from 567 a fresh install boots it with no picker; it is also under Official Distributions, and Boot Images adds a distribution beside it. From 566 it has `apt` and a Wayland desktop through a companion Devuan filesystem installed beside it, and its own sshd (Settings → sshd); from 567 the companion also has AOK-Workstation's own apt repository, so `sudo apt install pscal` adds PSCAL. See `/AOK/docs/native-mode.md` and `/AOK/docs/native-companion.md`.
@@ -191,7 +191,7 @@ Open [iSH-AOK.xcodeproj](iSH-AOK.xcodeproj) in Xcode and build the `iSH-AOK` sch
 Important fork-specific settings:
 
 - Bundle IDs are driven by [app/iSH.xcconfig](app/iSH.xcconfig).
-- `ROOT_BUNDLE_IDENTIFIER` defaults to `com.aokide.ide`.
+- `ROOT_BUNDLE_IDENTIFIER` defaults to `com.lyann.iide`.
 - The project uses the fork-specific debug configuration `Debug-ApplePleaseFixFB19282108`.
 
 Command-line build for a device:
@@ -208,12 +208,12 @@ xcodebuild \
 The iOS build scripts copy the rootfs archives into the app bundle from the repo
 root. If one is missing, the corresponding bundled root will not work.
 
-### AOK IDE (feasibility build)
+### iIDE (feasibility build)
 
 This tree also contains a mobile IDE shell: Runestone as the editor and the
-existing AOK guest as the execution backend. It opens on the editor, offers
-Arch Linux ARM (aarch64) as the recommended backend, and borrows the existing
-Terminal and Filesystems screens from the drawer. See [IDE.md](IDE.md) for the
+existing AOK guest as the execution backend. It opens on the editor, automatically imports the
+bundled Arch Linux ARM (aarch64) filesystem on first launch, and borrows the
+existing Terminal and Filesystems screens from the drawer. See [IDE.md](IDE.md) for the
 architecture, first-run flow, limitations and the unsigned GitHub Actions
 workflow (`.github/workflows/ide-unsigned.yml`). The IDE is enabled by default;
 set `ISHIDEEnabled = NO` in `NSUserDefaults` to get the classic launch
@@ -494,14 +494,16 @@ needs the matching native program to be present.
 
 ## Working with Root Filesystems
 
-Bundled in the app: Alpine 3.24.2 and Devuan 6 (excalibur), `aarch64` only. The
-Xcode "Download Root" phase installs those two archives and deletes the i386 and
-x86_64 ones from Resources, so they are the only roots present before any
-download. The Devuan archive is read from `deps/rootfs-manifest/archives`: this
-repository tracks no Devuan image of its own, so a build needs that submodule.
-The same two distros for `i386`, `x86_64` and `riscv64` (Alpine as
-both 3.24.2 and 3.23.3), plus Arch and PSCAL + SmallCLUE, are downloadable from
-within the app; the catalogue is [deps/rootfs-manifest](deps/rootfs-manifest).
+Bundled in the app: Arch Linux ARM (`archlinuxarm-minirootfs-latest-aarch64`),
+Alpine 3.24.2 and Devuan 6 (excalibur), `aarch64` only. The Xcode "Download
+Root" phase installs those three archives and deletes the i386 and x86_64 ones
+from Resources, so they are the only roots present before any download. The
+Devuan archive is read from `deps/rootfs-manifest/archives`: this repository
+tracks no Devuan image of its own, so a build needs that submodule. The other
+distros for `i386`, `x86_64` and `riscv64` (Alpine as both 3.24.2 and 3.23.3),
+plus PSCAL + SmallCLUE, are downloadable from within the app; the catalogue is
+[deps/rootfs-manifest](deps/rootfs-manifest). The bundled Arch entry wins over
+a manifest entry with the same identifier and is iIDE's first-run default.
 `ISH_BOOT_ROOT=<name>` in the launch environment boots a named root for one
 launch without changing the default, which is how a device test leg boots each
 root in turn.

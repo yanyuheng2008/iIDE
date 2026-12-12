@@ -10,11 +10,11 @@
 
 // The same subsystem and category AppDelegate's suspend logging uses, so a
 // window's session decision reads in one stream with the resume that preceded
-// it. Console.app: subsystem com.aokide.ide, category suspend.
+// it. Console.app: subsystem com.lyann.iide, category suspend.
 static os_log_t ISHSuspendLog(void) {
     static os_log_t log;
     static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{ log = os_log_create("com.aokide.ide", "suspend"); });
+    dispatch_once(&onceToken, ^{ log = os_log_create("com.lyann.iide", "suspend"); });
     return log;
 }
 #import "AppDelegate.h"

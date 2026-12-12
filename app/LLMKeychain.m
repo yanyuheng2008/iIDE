@@ -10,7 +10,7 @@
 
 NSString *const kISHLLMKeychainActiveAccount = @"active";
 
-static NSString *const kISHLLMKeychainService = @"com.aokide.ide.llm-api-key";
+static NSString *const kISHLLMKeychainService = @"com.lyann.iide.llm-api-key";
 
 NSString *ISHLLMKeychainDestinationAccount(NSString *destinationID) {
     return [@"destination:" stringByAppendingString:destinationID ?: @""];

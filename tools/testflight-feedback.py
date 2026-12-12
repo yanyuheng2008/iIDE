@@ -41,7 +41,7 @@ import urllib.error
 import urllib.request
 
 API = "https://api.appstoreconnect.apple.com"
-DEFAULT_BUNDLE = "com.aokide.ide"
+DEFAULT_BUNDLE = "com.lyann.iide"
 KEY_DIR = os.path.expanduser("~/.appstoreconnect/private_keys")
 ISSUER_FILE = os.path.expanduser("~/.appstoreconnect/issuer_id")
 KINDS = (
