@@ -9,8 +9,8 @@ repository can be combined into an iPhone/iPad IDE:
   itself; it asks the app's existing boot path and `ISHGuestCommandRunner` to
   run commands in the guest.
 - **Build:** GitHub Actions only. There is no local build step in this design.
-  The workflow builds an **unsigned** `.app`; signing is deliberately not part
-  of CI.
+  The workflow publishes only an **unsigned** `.ipa` and the build log;
+  signing is deliberately not part of CI.
 
 > Status: feasibility / MVP. The intended target is the unsigned workflow
 > below; run it in Actions before treating this as a verified green build. The
@@ -28,10 +28,16 @@ repository can be combined into an iPhone/iPad IDE:
 - 默认后端是仓库内的 **archlinuxarm-minirootfs-latest-aarch64.tar.xz**；首次进入会
   自动导入并设为默认文件系统，不需要下载。也可以从 Backend → “Manage installed
   filesystems…” 安装 Alpine、Devuan 或自定义 rootfs。
+- 加载 Arch 后会自动执行 `sh /AOK/fixes/arch/fix-pacman.sh` 修复 pacman。抽屉里的
+  **Environments / 环境管理** 可一键安装、卸载、检查 Python、Node.js、Go、Rust、
+  C/C++、Java、Ruby、PHP、Git。
+- 编辑器按扩展名提供语法高亮：Python、Bash、C、JavaScript/JSX、JSON、HTML、Rust、
+  Go、Java、YAML。终端默认主题为 **Tokyo Night**。
+- 新界面支持简体中文和繁体中文。
 - IDE 项目文件放在 App Group 的 `AOK/persist/ide/iIDE`，对应 guest 内的
   `/AOK/persist/ide/iIDE`；编辑器保存的文件和终端里看到的是同一份。
 - 运行按钮执行 **Run Settings** 里的命令（默认 `sh main.sh`；起始文件是 `main.sh`，不依赖额外语言包），输出显示在 Output 面板。
-- 所有编译都在 GitHub Actions 完成，产物是 **未签名** 的 `.app` zip 和 `.ipa`；安装前需要自行重签名。
+- 所有编译都在 GitHub Actions 完成，产物只有 **未签名** 的 `.ipa` 和构建日志；安装前需要自行重签名。
 - 关闭 IDE、恢复原启动方式：在 `NSUserDefaults` 写入 `ISHIDEEnabled = NO`。
 - 包名/Bundle ID 已改为 `com.lyann.iide`，App Group 为 `group.com.lyann.iide`，显示名称为 **iIDE**，可与原版 AOK/iSH 同时安装。
 
@@ -53,6 +59,27 @@ existing meson build and scheme references use it. The product is now
 roots, sessions or the App Group container. The workflow and dev-IPA path are
 already updated for `iIDE.app`.
 
+## Editor, backend and environments
+
+- **Syntax highlighting** for Python, Bash, C, JavaScript/JSX, JSON, HTML,
+  Rust, Go, Java and YAML, selected by file extension.  Parsers and highlight
+  queries come from the `TreeSitterLanguages` Swift package (pinned to
+  `15cf3a9e`), consumed through Runestone `TextViewState(text:theme:language:)`.
+- **Environment manager** (drawer → Environments): one-tap install/uninstall
+  and check for Python, Node.js, Go, Rust, the C/C++ toolchain, Java, Ruby, PHP
+  and Git.  Every operation runs `pacman` through the existing guest command
+  runner; installs first run `/AOK/fixes/arch/fix-pacman.sh`.
+- **Automatic pacman repair**: after the bundled Arch image is loaded, iIDE runs
+  `sh /AOK/fixes/arch/fix-pacman.sh` once per process.  The environment manager
+  forces it again before package operations if needed.
+- **Terminal theme**: the default theme is **Tokyo Night** (Settings → Themes
+  still lets you choose another one).
+- **Chinese UI**: the existing AOK string catalogue is extended with Simplified
+  and Traditional Chinese entries for the new iIDE surfaces; the rest of the
+  app keeps its existing translations.
+- **Unsigned CI output**: only the unsigned `.ipa` and `xcodebuild-ide.log` are
+  uploaded.  There is no `.app` zip and no signing step.
+
 ## What was added
 
 | Path | Purpose |
@@ -60,7 +87,9 @@ already updated for `iIDE.app`.
 | `app/IDE/IDEHost.h/.m` | The only Objective-C boundary. Makes the IDE root, exposes backend name/ABI, runs a guest command, installs Arch, and presents the existing Terminal / Filesystems screens. |
 | `app/IDE/ISHIDERootViewController.swift` | The `UIHostingController` that `SceneDelegate` creates via `NSClassFromString`. |
 | `app/IDE/IDERootView.swift` | SwiftUI shell: editor-first screen, mobile drawer, files, output, backend and about sheets. |
-| `app/IDE/IDEProjectModel.swift` | Project file I/O, debounced saving, backend refresh and one-shot command execution. |
+| `app/IDE/IDEProjectModel.swift` | Project file I/O, debounced saving, backend refresh, first-run Arch import and one-shot command execution. |
+| `app/IDE/IDELanguages.swift` | File-extension to Tree-sitter language mapping and display names. |
+| `app/IDE/IDEEnvironments.swift` | One-tap Arch language environment install/uninstall/check UI. |
 | `app/IDE/RunestoneEditor.swift` | `UIViewRepresentable` wrapper around Runestone `TextView`. |
 | `app/IDE/IDETheme.swift` | Self-contained dark theme (no asset-catalogue lookup). |
 | `app/Roots.m` | Adds the bundled `archlinuxarm64` catalogue entry (iIDE-Arch) and prefers it as the fallback default when installed. |
@@ -82,7 +111,7 @@ wired up there.
 The canonical build is the workflow:
 
 ```text
-Actions → Build IDE (unsigned) → Run workflow
+Actions → Build iIDE (unsigned) → Run workflow
 ```
 
 It runs on `macos-15`, checks out submodules, installs meson/ninja/llvm/lld,
@@ -108,10 +137,10 @@ The workflow checks that `archlinuxarm-minirootfs-latest-aarch64.tar.xz` is in
 the repository root before building; it is the bundled default filesystem and
 must be committed (it is about 83 MB).
 
-The artifact contains an unsigned `iIDE-unsigned-<sha>.zip` (the bare
-`iIDE.app`), an unsigned `iIDE-unsigned-<sha>.ipa` (the same bundle under
-`Payload/`), and the xcodebuild log. **Neither app is installable as-is.**
-Re-sign it with AltStore/SideStore/Sideloadly or your own certificate.
+The workflow publishes only two artifacts: an unsigned `iIDE-unsigned-<sha>.ipa`
+(the `iIDE.app` bundle under `Payload/`) and `xcodebuild-ide.log`. **The IPA is
+not installable as-is.** Re-sign it with AltStore/SideStore/Sideloadly or your
+own certificate.
 
 The Runestone dependency is the upstream GitHub repository at **exact version
 0.5.2**, not the `Runestone-0.5.2/` folder in this checkout. That keeps the CI
@@ -129,7 +158,8 @@ local package reference to `Runestone-0.5.2`.
 2. On first appearance the IDE automatically imports the bundled
    `archlinuxarm-minirootfs-latest-aarch64.tar.xz` from the app bundle, sets it
    as the default root, and shows progress in the banner. There is no network
-   download.
+   download. After the import the app runs `/AOK/fixes/arch/fix-pacman.sh` in the
+   background so `pacman` is usable.
 3. If the automatic import is still running when Terminal is tapped, the app
    shows a preparation alert and opens the terminal as soon as the filesystem
    is ready. Drawer → **Terminal** then runs `startNewSession` explicitly, so
@@ -231,10 +261,9 @@ These are intentionally out of scope for the feasibility build:
    command finishes (capped at 256 KB). For builds/tests, use the Terminal.
    Next step: a pty-backed output view or the existing LLM tool runner with
    incremental callbacks.
-2. **No syntax highlighting yet.** Runestone is used in plain-text mode. The
-   package already ships `PocketIDELanguages` and `TestTreeSitterLanguages`;
-   wire a language by extension (`TextViewState(text:theme:language:)`) and add
-   the product to the target.
+2. **Highlighting is extension-based.** Python, Bash, C, JavaScript, JSON, HTML,
+   Rust, Go, Java and YAML have queries; other languages fall back to plain text.
+   There is no LSP, completion or semantic navigation yet.
 3. **No tabs / split view.** One project, one open file. Add a tab model in
    `IDEProjectModel` and a strip between the top bar and editor.
 4. **No LSP / debugger / Git UI.** Those would use the same guest-command
@@ -247,7 +276,10 @@ These are intentionally out of scope for the feasibility build:
    says so.
 7. **The IDE root is not persisted as a Workspace layout.** This MVP uses a
    single new root view controller, not the Workspace app/window system.
-8. **No XCUITest for the IDE yet.** Add one to `iSH-AOKUITests` once the first
+8. **The environment manager is package-level.** It installs/removes the Arch
+   packages listed in `IDEEnvironments.swift`; it does not pin versions, create
+   virtualenvs/toolchains, or manage per-project SDKs yet.
+9. **No XCUITest for the IDE yet.** Add one to `iSH-AOKUITests` once the first
    signing-capable test run is available.
 
 ---

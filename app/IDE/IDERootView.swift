@@ -6,7 +6,7 @@
 import SwiftUI
 import UIKit
 
-private enum IDEChrome {
+enum IDEChrome {
     static let background = Color(red: 0.055, green: 0.063, blue: 0.078)
     static let panel = Color(red: 0.085, green: 0.098, blue: 0.118)
     static let panelRaised = Color(red: 0.115, green: 0.132, blue: 0.16)
@@ -25,6 +25,7 @@ struct IDERootView: View {
     @State private var showFiles = false
     @State private var showOutput = false
     @State private var showBackend = false
+    @State private var showEnvironments = false
     @State private var showNewFile = false
     @State private var showRunSettings = false
     @State private var showAbout = false
@@ -49,6 +50,7 @@ struct IDERootView: View {
                     openFiles: { drawerOpen = false; showFiles = true },
                     openTerminal: { drawerOpen = false; IDEOpenTerminal() },
                     openBackend: { drawerOpen = false; showBackend = true },
+                    openEnvironments: { drawerOpen = false; showEnvironments = true },
                     newFile: { drawerOpen = false; showNewFile = true },
                     runSettings: { drawerOpen = false; showRunSettings = true },
                     about: { drawerOpen = false; showAbout = true }
@@ -62,6 +64,7 @@ struct IDERootView: View {
         .onAppear {
             model.refresh()
             model.prepareBackendIfNeeded()
+            model.ensureArchPacmanFixedIfNeeded()
         }
         .onChange(of: scenePhase) { phase in
             if phase == .background { model.saveNow() }
@@ -69,6 +72,7 @@ struct IDERootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             model.refresh()
             model.prepareBackendIfNeeded()
+            model.ensureArchPacmanFixedIfNeeded()
         }
         .sheet(isPresented: $showFiles, onDismiss: { model.refresh() }) {
             IDEProjectBrowser(model: model)
@@ -78,6 +82,9 @@ struct IDERootView: View {
         }
         .sheet(isPresented: $showBackend, onDismiss: { model.refresh() }) {
             IDEBackendView(model: model)
+        }
+        .sheet(isPresented: $showEnvironments, onDismiss: { model.refresh() }) {
+            IDEEnvironmentView(project: model)
         }
         .sheet(isPresented: $showNewFile, onDismiss: { model.refresh() }) {
             IDENewFileView(model: model)
@@ -103,10 +110,13 @@ struct IDERootView: View {
                 if model.selectedFileName == nil {
                     emptyState
                 } else {
-                    RunestoneEditor(text: Binding(
-                        get: { model.text },
-                        set: { model.updateText($0) }
-                    ))
+                    RunestoneEditor(
+                        text: Binding(
+                            get: { model.text },
+                            set: { model.updateText($0) }
+                        ),
+                        fileName: model.selectedFileName ?? ""
+                    )
                     .id(model.selectedFileName)
                     .background(IDEChrome.background)
                 }
@@ -168,6 +178,7 @@ struct IDERootView: View {
                 Button { showRunSettings = true } label: { Label("Run Settings", systemImage: "terminal") }
                 Divider()
                 Button { showBackend = true } label: { Label("Backend", systemImage: "shippingbox") }
+                Button { showEnvironments = true } label: { Label("Environments", systemImage: "wrench.and.screwdriver") }
                 Button { IDEOpenTerminal() } label: { Label("Terminal", systemImage: "terminal") }
                 Divider()
                 Button { showAbout = true } label: { Label("About", systemImage: "info.circle") }
@@ -254,6 +265,8 @@ struct IDERootView: View {
             Text(model.isRunning ? "Running…" : (model.lastStatus.isEmpty ? "Ready" : model.lastStatus))
                 .lineLimit(1)
             Spacer()
+            Text(IDELanguages.displayName(for: model.selectedFileName ?? ""))
+                .lineLimit(1)
             Text(model.runCommand)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -273,6 +286,7 @@ private struct IDEDrawer: View {
     let openFiles: () -> Void
     let openTerminal: () -> Void
     let openBackend: () -> Void
+    let openEnvironments: () -> Void
     let newFile: () -> Void
     let runSettings: () -> Void
     let about: () -> Void
@@ -298,6 +312,7 @@ private struct IDEDrawer: View {
                     drawerButton("New File", icon: "doc.badge.plus", action: newFile)
                     drawerButton("Terminal", icon: "terminal", action: openTerminal)
                     drawerButton("Run Settings", icon: "slider.horizontal.3", action: runSettings)
+                    drawerButton("Environments", icon: "wrench.and.screwdriver", action: openEnvironments)
                     drawerButton("Backend", icon: "shippingbox", action: openBackend)
 
                     Divider().overlay(IDEChrome.border).padding(.vertical, 10)
@@ -343,7 +358,7 @@ private struct IDEDrawer: View {
                 Image(systemName: icon)
                     .font(.system(size: 16, weight: .medium))
                     .frame(width: 26)
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .font(.body.weight(.medium))
                 Spacer()
             }

@@ -19,7 +19,7 @@ This fork is not just a rebrand. It carries fork-specific behavior, bundled root
 - **Native programs**: zsh, dash (which provisioning makes `sh`) and SmallCLUE's busybox-style toolbox — which carries OpenSSH (`ssh`, `scp`, `sftp`, `ssh-keygen`, `ssh-copy-id`), the Nextvi editor, and GNU-compatible `sed`, `grep`, `find`, `ls`, `tar`, `gzip`, `diff`, `awk` and most of coreutils — are compiled into the app as host code and dispatched from guest `execve` through `/AOK/native/<name>`. They are host functions on a guest task's thread, not guest binaries, so they run at full speed instead of being translated instruction by instruction. bash has the same native implementation, but the shipped build has not included it since 556 — see [Native bash and licensing](#native-bash-and-licensing).
 - **Native mode** (558): a root with no Linux distribution at all. Its `/bin` and `/usr/bin` are the native programs — about 140 everyday commands, ssh, git, curl, editors — with SmallCLUE's `init` as pid 1, runit-style services, and native zsh as the login shell. Nothing is downloaded, and from 567 a fresh install boots it with no picker; it is also under Official Distributions, and Boot Images adds a distribution beside it. From 566 it has `apt` and a Wayland desktop through a companion Devuan filesystem installed beside it, and its own sshd (Settings → sshd); from 567 the companion also has AOK-Workstation's own apt repository, so `sudo apt install pscal` adds PSCAL. See `/AOK/docs/native-mode.md` and `/AOK/docs/native-companion.md`.
 - `/AOK`, a read-only in-app filesystem (`/AOK/docs`, `/AOK/tools`, `/AOK/tests`, `/AOK/native`) embedded at build time from `opt/AOK/` via `fs/aok-*.manifest` and `tools/gen-aokfs.py`.
-- Bundled root filesystems in the app build (Alpine 3.24.2 and Devuan 6, `aarch64` only), plus downloadable images for `i386`, `x86_64`, `riscv64` and `ppc64le`.
+- Bundled root filesystems in the app build (Arch Linux ARM, Alpine 3.24.2 and Devuan 6, `aarch64` only), plus downloadable images for `i386`, `x86_64`, `riscv64` and `ppc64le`.
 - **The device's GPU in the guest**: `/dev/dri/renderD128`, a virtio-gpu render node backed in-process by virglrenderer's Venus renderer over MoltenVK, so Mesa's Venus Vulkan driver (and zink on top of it) draws on Metal. `/AOK/tools/setup-gpu.sh` installs the guest side. See `/AOK/docs/workspace.md`.
 - **A Wayland desktop** (labwc, foot, waybar; four desktops of its own — or Wayfire or Xfce in labwc's place) that composites on the GPU and reaches the app through `/AOK/native/wl-present` — frames one way, keyboard, pointer, clipboard and resize the other — with VNC as the fallback. From 567 `/AOK/tools/select-desktop.sh --command` starts a desktop of your own instead, such as Phosh. `/AOK/tools/setup-games.sh` adds a tested set of games. See `/AOK/docs/workspace.md`.
 - **LLM Chat**: an in-app chat client (OpenAI-compatible servers, Anthropic, Gemini, Apple's on-device model) that can read, edit and run commands in the guest under allow/ask/deny permissions, use MCP servers and (from 567) Agent Skills, folders with a `SKILL.md`, and run several chats as background agents. Keys live in the Keychain, and from 566 it asks before the first message goes to a provider's host. See `/AOK/docs/llm-chat.md`.
@@ -212,9 +212,10 @@ root. If one is missing, the corresponding bundled root will not work.
 
 This tree also contains a mobile IDE shell: Runestone as the editor and the
 existing AOK guest as the execution backend. It opens on the editor, automatically imports the
-bundled Arch Linux ARM (aarch64) filesystem on first launch, and borrows the
-existing Terminal and Filesystems screens from the drawer. See [IDE.md](IDE.md) for the
-architecture, first-run flow, limitations and the unsigned GitHub Actions
+bundled Arch Linux ARM (aarch64) filesystem on first launch (then repairs
+pacman), provides Tree-sitter syntax highlighting and a one-tap language
+environment manager, and borrows the existing Terminal and Filesystems screens
+from the drawer. The default terminal theme is Tokyo Night. See [IDE.md](IDE.md) for the architecture, first-run flow, limitations and the unsigned GitHub Actions
 workflow (`.github/workflows/ide-unsigned.yml`). The IDE is enabled by default;
 set `ISHIDEEnabled = NO` in `NSUserDefaults` to get the classic launch
 behavior.

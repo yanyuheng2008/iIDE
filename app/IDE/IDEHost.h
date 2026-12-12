@@ -38,6 +38,17 @@ FOUNDATION_EXPORT BOOL IDEHasBackend(void);
 FOUNDATION_EXPORT NSString *IDECurrentBackendName(void);
 FOUNDATION_EXPORT NSString *IDECurrentBackendABIName(void);
 
+// YES when the booted/default root is an Arch Linux ARM root (the bundled
+// iIDE-Arch image).  The environment manager only offers pacman operations in
+// that case.
+FOUNDATION_EXPORT BOOL IDECurrentBackendIsArch(void);
+
+// Runs /AOK/fixes/arch/fix-pacman.sh in the guest.  force == NO runs at most
+// once per process; force == YES runs again (the environment manager uses it
+// before pacman operations).  Completion is on the main queue.
+FOUNDATION_EXPORT void IDEEnsureArchPacmanFixed(BOOL force,
+                                                void (^ _Nullable completion)(BOOL success, NSString *message));
+
 // Runs one command through ISHGuestCommandRunner (headless, boots on demand,
 // suspends safely).  The completion is always delivered on the main queue.
 // status is a short human-readable result, suitable for the output panel.

@@ -338,7 +338,7 @@ void amd64_jit_preference_set(bool enabled) {
             kPreferenceKeepKeyboardHiddenInMouseModeKey: @(NO),
             kPreferenceDisplayTouchpadModeKey: @(NO),
             kPreferenceWorkspaceLaunchCountKey: @(1),
-            kPreferenceThemeKey: @"Solarized",
+            kPreferenceThemeKey: @"Tokyo Night",
             kPreferenceLoginAsDefaultUserKey: @(NO),
             kPreferenceForeignExecModeKey: @"root",
         }];

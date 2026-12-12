@@ -149,6 +149,72 @@ NSString *IDECurrentBackendABIName(void) {
     return abi.length != 0 ? abi : @"unknown";
 }
 
+BOOL IDECurrentBackendIsArch(void) {
+    NSString *name = IDECurrentBackendRootName();
+    return [name hasPrefix:@"iIDE-Arch"] || [name hasPrefix:@"ArchLinuxARM"];
+}
+
+static dispatch_queue_t IDEArchFixQueue(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        queue = dispatch_queue_create("com.lyann.iide.arch-fix", DISPATCH_QUEUE_SERIAL);
+    });
+    return queue;
+}
+
+static BOOL IDEArchFixHasRun = NO;
+
+void IDEEnsureArchPacmanFixed(BOOL force,
+                              void (^completion)(BOOL success, NSString *message)) {
+    dispatch_async(IDEArchFixQueue(), ^{
+        if (!force && IDEArchFixHasRun) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (completion != nil)
+                    completion(YES, NSLocalizedString(@"pacman was already prepared this launch.", @"Arch fix already run"));
+            });
+            return;
+        }
+        if (!IDECurrentBackendIsArch()) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (completion != nil)
+                    completion(YES, NSLocalizedString(@"The current backend is not Arch Linux ARM; no pacman fix is needed.", @"Arch fix skipped because backend is not Arch"));
+            });
+            return;
+        }
+
+        IDEArchFixHasRun = YES;
+        __block BOOL success = NO;
+        __block NSString *output = @"";
+        __block NSString *failureReason = nil;
+        dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
+        [ISHGuestCommandRunner runCommand:@"sh /AOK/fixes/arch/fix-pacman.sh"
+                          timeoutSeconds:900
+                              completion:^(ISHGuestCommandOutcome *outcome) {
+            success = outcome.launched && outcome.exited && outcome.exitCode == 0;
+            output = outcome.output ?: @"";
+            failureReason = outcome.failureReason;
+            dispatch_semaphore_signal(semaphore);
+        }];
+        dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
+
+        NSString *message;
+        if (success) {
+            message = NSLocalizedString(@"pacman was prepared successfully.", @"Arch fix success");
+        } else if (failureReason.length != 0) {
+            message = failureReason;
+        } else if (output.length != 0) {
+            message = output;
+        } else {
+            message = NSLocalizedString(@"The pacman fix did not finish successfully.", @"Arch fix failure");
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (completion != nil)
+                completion(success, message);
+        });
+    });
+}
+
 #pragma mark - Commands
 
 void IDERunGuestCommand(NSString *command,

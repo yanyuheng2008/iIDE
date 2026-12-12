@@ -22,12 +22,24 @@
 
 /* Begin PBXBuildFile section */
 		1DE000000000000000000002 /* Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000000001 /* Runestone */; };
+		1DE000000000000000002001 /* TreeSitterPythonRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001001 /* TreeSitterPythonRunestone */; };
+		1DE000000000000000002002 /* TreeSitterBashRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001002 /* TreeSitterBashRunestone */; };
+		1DE000000000000000002003 /* TreeSitterCRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001003 /* TreeSitterCRunestone */; };
+		1DE000000000000000002004 /* TreeSitterJavaScriptRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001004 /* TreeSitterJavaScriptRunestone */; };
+		1DE000000000000000002005 /* TreeSitterJSONRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001005 /* TreeSitterJSONRunestone */; };
+		1DE000000000000000002006 /* TreeSitterHTMLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001006 /* TreeSitterHTMLRunestone */; };
+		1DE000000000000000002007 /* TreeSitterRustRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001007 /* TreeSitterRustRunestone */; };
+		1DE000000000000000002008 /* TreeSitterGoRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001008 /* TreeSitterGoRunestone */; };
+		1DE000000000000000002009 /* TreeSitterJavaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001009 /* TreeSitterJavaRunestone */; };
+		1DE000000000000000002010 /* TreeSitterYAMLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE000000000000000001010 /* TreeSitterYAMLRunestone */; };
 		1DE000000000000000000020 /* IDEHost.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000011 /* IDEHost.m */; };
 		1DE000000000000000000021 /* IDETheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000012 /* IDETheme.swift */; };
 		1DE000000000000000000022 /* RunestoneEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000013 /* RunestoneEditor.swift */; };
 		1DE000000000000000000023 /* IDEProjectModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000014 /* IDEProjectModel.swift */; };
 		1DE000000000000000000024 /* IDERootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000015 /* IDERootView.swift */; };
 		1DE000000000000000000025 /* ISHIDERootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000016 /* ISHIDERootViewController.swift */; };
+		1DE000000000000000000026 /* IDELanguages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000017 /* IDELanguages.swift */; };
+		1DE000000000000000000027 /* IDEEnvironments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE000000000000000000018 /* IDEEnvironments.swift */; };
 		07430ECDFB3BADD4102D3854 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EDE84B56A5A0D9AC87E4DABB /* MediaPlayer.framework */; };
 		086DF4AE2BCA3731D05CF391 /* LLMChatTools.m in Sources */ = {isa = PBXBuildFile; fileRef = 0D4A622DB170BCCE9126AFC9 /* LLMChatTools.m */; };
 		69D530C0057201B5AB1A590F /* LLMChatPermissions.m in Sources */ = {isa = PBXBuildFile; fileRef = 07A0595A97B6DF8D65AEF053 /* LLMChatPermissions.m */; };
@@ -437,6 +449,8 @@
 		1DE000000000000000000014 /* IDEProjectModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IDEProjectModel.swift; sourceTree = "<group>"; };
 		1DE000000000000000000015 /* IDERootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IDERootView.swift; sourceTree = "<group>"; };
 		1DE000000000000000000016 /* ISHIDERootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISHIDERootViewController.swift; sourceTree = "<group>"; };
+		1DE000000000000000000017 /* IDELanguages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IDELanguages.swift; sourceTree = "<group>"; };
+		1DE000000000000000000018 /* IDEEnvironments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IDEEnvironments.swift; sourceTree = "<group>"; };
 		01BF35C50FE269DF759E5D59 /* WorkspaceVideoPlayer.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = WorkspaceVideoPlayer.m; sourceTree = "<group>"; };
 		B18C2A50D6539BA2D4AD3783 /* WorkspaceTranscoder.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = WorkspaceTranscoder.m; sourceTree = "<group>"; };
 		0C59657915AA848729536259 /* Transcode.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = Transcode.m; sourceTree = "<group>"; };
@@ -926,6 +940,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				1DE000000000000000000002 /* Runestone in Frameworks */,
+				1DE000000000000000002001 /* TreeSitterPythonRunestone in Frameworks */,
+				1DE000000000000000002002 /* TreeSitterBashRunestone in Frameworks */,
+				1DE000000000000000002003 /* TreeSitterCRunestone in Frameworks */,
+				1DE000000000000000002004 /* TreeSitterJavaScriptRunestone in Frameworks */,
+				1DE000000000000000002005 /* TreeSitterJSONRunestone in Frameworks */,
+				1DE000000000000000002006 /* TreeSitterHTMLRunestone in Frameworks */,
+				1DE000000000000000002007 /* TreeSitterRustRunestone in Frameworks */,
+				1DE000000000000000002008 /* TreeSitterGoRunestone in Frameworks */,
+				1DE000000000000000002009 /* TreeSitterJavaRunestone in Frameworks */,
+				1DE000000000000000002010 /* TreeSitterYAMLRunestone in Frameworks */,
 				BB28C7AE26896C1D00BDC834 /* libiSH-AOKApp.a in Frameworks */,
 				C0A000012E00000100000003 /* AudioToolbox.framework in Frameworks */,
 				BB21A18426890C7E00BD19B4 /* libfakefs.a in Frameworks */,
@@ -1657,6 +1681,8 @@
 				1DE000000000000000000014 /* IDEProjectModel.swift */,
 				1DE000000000000000000015 /* IDERootView.swift */,
 				1DE000000000000000000016 /* ISHIDERootViewController.swift */,
+				1DE000000000000000000017 /* IDELanguages.swift */,
+				1DE000000000000000000018 /* IDEEnvironments.swift */,
 			);
 			path = IDE;
 			sourceTree = "<group>";
@@ -1808,6 +1834,16 @@
 			);
 			packageProductDependencies = (
 				1DE000000000000000000001 /* Runestone */,
+				1DE000000000000000001001 /* TreeSitterPythonRunestone */,
+				1DE000000000000000001002 /* TreeSitterBashRunestone */,
+				1DE000000000000000001003 /* TreeSitterCRunestone */,
+				1DE000000000000000001004 /* TreeSitterJavaScriptRunestone */,
+				1DE000000000000000001005 /* TreeSitterJSONRunestone */,
+				1DE000000000000000001006 /* TreeSitterHTMLRunestone */,
+				1DE000000000000000001007 /* TreeSitterRustRunestone */,
+				1DE000000000000000001008 /* TreeSitterGoRunestone */,
+				1DE000000000000000001009 /* TreeSitterJavaRunestone */,
+				1DE000000000000000001010 /* TreeSitterYAMLRunestone */,
 			);
 			name = "iSH-AOK";
 			productName = iSH;
@@ -1950,6 +1986,7 @@
 			projectDirPath = "";
 			packageReferences = (
 				1DE000000000000000000003 /* XCRemoteSwiftPackageReference "Runestone" */,
+				1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */,
 			);
 			projectReferences = (
 				{
@@ -2346,6 +2383,8 @@
 				1DE000000000000000000023 /* IDEProjectModel.swift in Sources */,
 				1DE000000000000000000024 /* IDERootView.swift in Sources */,
 				1DE000000000000000000025 /* ISHIDERootViewController.swift in Sources */,
+				1DE000000000000000000026 /* IDELanguages.swift in Sources */,
+				1DE000000000000000000027 /* IDEEnvironments.swift in Sources */,
 				C0A200042F2F000100000001 /* ISHAppShortcuts.swift in Sources */,
 				C0A200042F2F000100000003 /* ISHRunCommandIntent.swift in Sources */,
 				C0A000012E00000100000001 /* AudioDevice.m in Sources */,
@@ -3106,6 +3145,14 @@
 				version = 0.5.2;
 			};
 		};
+		1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/simonbs/TreeSitterLanguages.git";
+			requirement = {
+				kind = revision;
+				revision = 15cf3a9ec3ab95e0d058b7df9f35619123c9e02d;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -3113,6 +3160,56 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 1DE000000000000000000003 /* XCRemoteSwiftPackageReference "Runestone" */;
 			productName = Runestone;
+		};
+		1DE000000000000000001001 /* TreeSitterPythonRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterPythonRunestone;
+		};
+		1DE000000000000000001002 /* TreeSitterBashRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterBashRunestone;
+		};
+		1DE000000000000000001003 /* TreeSitterCRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterCRunestone;
+		};
+		1DE000000000000000001004 /* TreeSitterJavaScriptRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterJavaScriptRunestone;
+		};
+		1DE000000000000000001005 /* TreeSitterJSONRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterJSONRunestone;
+		};
+		1DE000000000000000001006 /* TreeSitterHTMLRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterHTMLRunestone;
+		};
+		1DE000000000000000001007 /* TreeSitterRustRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterRustRunestone;
+		};
+		1DE000000000000000001008 /* TreeSitterGoRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterGoRunestone;
+		};
+		1DE000000000000000001009 /* TreeSitterJavaRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterJavaRunestone;
+		};
+		1DE000000000000000001010 /* TreeSitterYAMLRunestone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DE000000000000000000004 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
+			productName = TreeSitterYAMLRunestone;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -1,9 +1,9 @@
-name: Build IDE (unsigned)
+name: Build iIDE (unsigned)
 
 # Feasibility build for iIDE: Runestone editor + iSH-AOK backend, with
 # no code signing at all. This job intentionally does NOT archive, export or
-# ad-hoc sign anything. The .app zip it publishes is for inspection and for
-# re-signing outside CI (AltStore, SideStore, Sideloadly, a developer team).
+# ad-hoc sign anything. It publishes only an unsigned IPA and the build log; re-sign
+# the IPA outside CI (AltStore, SideStore, Sideloadly, a developer team).
 #
 # GitHub-hosted macOS runners have no signing certificate. Everything below is
 # arranged so that fact never becomes a build error:
@@ -14,21 +14,17 @@ on:
   push:
     branches: [working, master, main]
     paths:
-      - 'app/IDE/**'
+      - 'app/**'
       - 'archlinuxarm-minirootfs-latest-aarch64.tar.xz'
-      - 'app/Roots.m'
-      - 'app/AppDelegate.m'
-      - 'app/SceneDelegate.m'
+      - 'fs/aok.c'
       - 'fs/proc/iSH-AOK-Bridging-Header.h'
       - 'iSH-AOK.xcodeproj/**'
       - '.github/workflows/ide-unsigned.yml'
   pull_request:
     paths:
-      - 'app/IDE/**'
+      - 'app/**'
       - 'archlinuxarm-minirootfs-latest-aarch64.tar.xz'
-      - 'app/Roots.m'
-      - 'app/AppDelegate.m'
-      - 'app/SceneDelegate.m'
+      - 'fs/aok.c'
       - 'fs/proc/iSH-AOK-Bridging-Header.h'
       - 'iSH-AOK.xcodeproj/**'
       - '.github/workflows/ide-unsigned.yml'
@@ -120,26 +116,23 @@ jobs:
           echo "Built: $APP_PATH"
           ls -lh "$APP_PATH/iIDE"
 
-      - name: Package unsigned .app and .ipa
+      - name: Package unsigned IPA
         run: |
           set -euo pipefail
           APP_PATH="build/Build/Products/Release-iphoneos/iIDE.app"
           SHORT_SHA="${GITHUB_SHA::7}"
-          # Keep a plain .app zip for inspection and a Payload/ IPA for tools
-          # that expect that layout. Neither file is signed.
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "iIDE-unsigned-${SHORT_SHA}.zip"
           rm -rf Payload
           mkdir Payload
           cp -R "$APP_PATH" Payload/
           zip -qry "iIDE-unsigned-${SHORT_SHA}.ipa" Payload
-          ls -lh iIDE-unsigned-*
+          ls -lh iIDE-unsigned-*.ipa
 
-      - name: Upload unsigned build
+      - name: Upload IPA and build log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: iIDE-unsigned-${{ github.sha }}
           path: |
-            iIDE-unsigned-*.zip
             iIDE-unsigned-*.ipa
             xcodebuild-ide.log
           if-no-files-found: error

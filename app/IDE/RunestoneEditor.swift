@@ -14,6 +14,7 @@ import Runestone
 /// `setState` on the live editor (which would move the caret).
 struct RunestoneEditor: UIViewRepresentable {
     @Binding var text: String
+    let fileName: String
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -35,7 +36,11 @@ struct RunestoneEditor: UIViewRepresentable {
         textView.smartDashesType = .no
         textView.smartInsertDeleteType = .no
         textView.spellCheckingType = .no
-        textView.setState(TextViewState(text: text, theme: theme))
+        if let language = IDELanguages.language(for: fileName) {
+            textView.setState(TextViewState(text: text, theme: theme, language: language))
+        } else {
+            textView.setState(TextViewState(text: text, theme: theme))
+        }
         return textView
     }
 

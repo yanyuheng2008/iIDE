@@ -186,7 +186,7 @@ final class IDEProjectModel: ObservableObject {
         isPreparingBackend = true
         backendPrepareFailed = false
         backendPrepareProgress = 0
-        backendPrepareMessage = "Preparing the bundled Arch Linux ARM filesystem…"
+        backendPrepareMessage = String(localized: "Preparing the bundled Arch Linux ARM filesystem…")
 
         IDEEnsureDefaultBackendInstalled({ [weak self] fraction, message in
             guard let self = self else { return }
@@ -200,7 +200,17 @@ final class IDEProjectModel: ObservableObject {
             self.backendPrepareFailed = !success
             self.backendPrepareMessage = message
             self.refresh()
+            if success {
+                self.ensureArchPacmanFixedIfNeeded()
+            }
         })
+    }
+
+    /// Runs the bundled pacman repair once per launch when the backend is
+    /// Arch.  The script itself is idempotent; IDEHost coalesces calls.
+    func ensureArchPacmanFixedIfNeeded(force: Bool = false) {
+        guard IDECurrentBackendIsArch() else { return }
+        IDEEnsureArchPacmanFixed(force, { _, _ in })
     }
 
     // MARK: - Execution
