@@ -23,19 +23,31 @@ public extension TreeSitterLanguage {
     }
 
     static var pocketPython: TreeSitterLanguage {
-        TreeSitterLanguage(tree_sitter_python()!)
+        TreeSitterLanguage(
+            tree_sitter_python()!,
+            highlightsQuery: queryURL(named: "python-highlights").flatMap { TreeSitterLanguage.Query(contentsOf: $0) }
+        )
     }
 
     static var pocketJSON: TreeSitterLanguage {
-        TreeSitterLanguage(tree_sitter_json()!)
+        TreeSitterLanguage(
+            tree_sitter_json()!,
+            highlightsQuery: queryURL(named: "json-highlights").flatMap { TreeSitterLanguage.Query(contentsOf: $0) }
+        )
     }
 
     static var pocketYAML: TreeSitterLanguage {
-        TreeSitterLanguage(tree_sitter_yaml()!)
+        TreeSitterLanguage(
+            tree_sitter_yaml()!,
+            highlightsQuery: queryURL(named: "yaml-highlights").flatMap { TreeSitterLanguage.Query(contentsOf: $0) }
+        )
     }
 
     static var pocketHTML: TreeSitterLanguage {
-        TreeSitterLanguage(tree_sitter_html()!)
+        TreeSitterLanguage(
+            tree_sitter_html()!,
+            highlightsQuery: queryURL(named: "html-highlights").flatMap { TreeSitterLanguage.Query(contentsOf: $0) }
+        )
     }
 
     private static func queryURL(named name: String) -> URL? {

@@ -38,7 +38,11 @@ let package = Package(
             "TestTreeSitterLanguages"
         ], resources: [
             .copy("highlights.scm"),
-            .copy("injections.scm")
+            .copy("injections.scm"),
+            .copy("python-highlights.scm"),
+            .copy("json-highlights.scm"),
+            .copy("yaml-highlights.scm"),
+            .copy("html-highlights.scm")
         ]),
         .testTarget(name: "RunestoneTests", dependencies: [
             "Runestone",

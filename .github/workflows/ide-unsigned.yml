@@ -107,6 +107,13 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="" \
             AOK_REFUSE_LOCKDOWN=NO | tee xcodebuild-ide.log
 
+      - name: Show build and linker errors
+        if: failure()
+        run: |
+          if test -f xcodebuild-ide.log; then
+            grep -nE -A40 -B8 'Undefined symbols|duplicate symbol|ld: |clang: error:|error:' xcodebuild-ide.log | tail -400 || true
+          fi
+
       - name: Verify the product is unsigned and present
         run: |
           set -euo pipefail

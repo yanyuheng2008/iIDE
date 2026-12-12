@@ -32,8 +32,8 @@ repository can be combined into an iPhone/iPad IDE:
 - 加载 Arch 后会自动执行 `sh /AOK/fixes/arch/fix-pacman.sh` 修复 pacman。抽屉里的
   **Environments / 环境管理** 可一键安装、卸载、检查 Python、Node.js、Go、Rust、
   C/C++、Java、Ruby、PHP、Git。
-- 编辑器按扩展名提供语法高亮：Python、Bash、C、JavaScript/JSX、JSON、HTML、Rust、
-  Go、Java、YAML。终端默认主题为 **Tokyo Night**。
+- 编辑器按扩展名提供语法高亮：Python、JavaScript/JSX、JSON、HTML、YAML。终端默认
+  主题为 **Tokyo Night**。
 - 新界面支持简体中文和繁体中文。
 - IDE 项目文件放在 App Group 的 `AOK/persist/ide/iIDE`，对应 guest 内的
   `/AOK/persist/ide/iIDE`；编辑器保存的文件和终端里看到的是同一份。
@@ -63,10 +63,12 @@ already updated for `iIDE.app`.
 
 ## Editor, backend and environments
 
-- **Syntax highlighting** for Python, Bash, C, JavaScript/JSX, JSON, HTML,
-  Rust, Go, Java and YAML, selected by file extension.  Parsers and highlight
-  queries come from the `TreeSitterLanguages` Swift package (pinned to
-  `15cf3a9e`), consumed through Runestone `TextViewState(text:theme:language:)`.
+- **Syntax highlighting** for Python, JavaScript/JSX, JSON, HTML and YAML,
+  selected by file extension.  Parsers and highlight queries come from the
+  local `Runestone-0.5.2` package's `PocketIDELanguages` product, consumed
+  through Runestone `TextViewState(text:theme:language:)`.  Other file types
+  still get the correct icon and automatic run command, but use plain text
+  colouring.
 - **Environment manager** (drawer → Environments): one-tap install/uninstall
   and check for Python, Node.js, Go, Rust, the C/C++ toolchain, Java, Ruby, PHP
   and Git.  Every operation opens a half-height interactive terminal; **Stop**
@@ -160,12 +162,11 @@ The workflow publishes only two artifacts: an unsigned `iIDE-unsigned-<sha>.ipa`
 not installable as-is.** Re-sign it with AltStore/SideStore/Sideloadly or your
 own certificate.
 
-The Runestone dependency is the upstream GitHub repository at **exact version
-0.5.2**, not the `Runestone-0.5.2/` folder in this checkout. That keeps the CI
-workflow reproducible from a clean clone without committing a 67 MB vendored
-tree. If you need an offline/local-package build, replace the
-`XCRemoteSwiftPackageReference` in `iSH-AOK.xcodeproj/project.pbxproj` with a
-local package reference to `Runestone-0.5.2`.
+The project uses the local `Runestone-0.5.2/` Swift package and its
+`PocketIDELanguages` product. This keeps the editor, parser C targets and
+highlight queries in one package, avoiding a second remote package graph during
+the unsigned iOS link. The folder must be present in the checkout; it is part of
+this repository.
 
 ---
 
@@ -245,7 +246,7 @@ SceneDelegate
                  ├─ RunestoneEditor            (Runestone TextView)
                  ├─ IDEProjectModel            (files + backend state)
                  ├─ Files / Environments / Backend / Run Settings sheets
-                 ├─ RunestoneEditor + TreeSitterLanguages
+                 ├─ RunestoneEditor + PocketIDELanguages
                  └─ IDEOpenTerminalCommand() ──┐
                                                │
 TerminalViewController / shell ────────────────┴─► iSH-AOK kernel/guest
@@ -283,9 +284,9 @@ These are intentionally out of scope for the feasibility build:
 1. **Run/environment output is a terminal session.** It is streamed and
    interactive, but it is not a structured build log or a per-task console; the
    environment manager cannot parse exit status after the sheet closes.
-2. **Highlighting is extension-based.** Python, Bash, C, JavaScript, JSON, HTML,
-   Rust, Go, Java and YAML have queries; other languages fall back to plain text.
-   There is no LSP, completion or semantic navigation yet.
+2. **Highlighting is extension-based.** Python, JavaScript/JSX, JSON, HTML and
+   YAML have queries; other languages fall back to plain text. There is no LSP,
+   completion or semantic navigation yet.
 3. **No tabs / split view.** One project, one open file. Add a tab model in
    `IDEProjectModel` and a strip between the top bar and editor.
 4. **No LSP / debugger / Git UI.** Those would use the same guest-command

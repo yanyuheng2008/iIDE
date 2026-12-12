@@ -3,48 +3,29 @@
 //  iIDE
 //
 //  File-extension to Tree-sitter mapping.  The parsers and highlight queries
-//  come from SimonBS's TreeSitterLanguages package; Runestone consumes them
-//  through TreeSitterLanguage.
+//  come from the local Runestone package's PocketIDELanguages product;
+//  Runestone consumes them through TreeSitterLanguage.
 //
 
 import Foundation
 import SwiftUI
 import Runestone
-import TreeSitterBashRunestone
-import TreeSitterCRunestone
-import TreeSitterGoRunestone
-import TreeSitterHTMLRunestone
-import TreeSitterJavaRunestone
-import TreeSitterJavaScriptRunestone
-import TreeSitterJSONRunestone
-import TreeSitterPythonRunestone
-import TreeSitterRustRunestone
-import TreeSitterYAMLRunestone
+import PocketIDELanguages
 
 enum IDELanguages {
     static func language(for fileName: String) -> TreeSitterLanguage? {
         let ext = (fileName as NSString).pathExtension.lowercased()
         switch ext {
         case "py", "pyw", "pyi":
-            return .python
-        case "sh", "bash", "zsh", "bashrc", "zshrc":
-            return .bash
-        case "c", "h":
-            return .c
+            return .pocketPython
         case "js", "mjs", "cjs", "jsx":
-            return .javaScript
+            return .pocketJavaScript
         case "json", "jsonc", "ipynb":
-            return .json
+            return .pocketJSON
         case "html", "htm", "xhtml":
-            return .html
-        case "rs":
-            return .rust
-        case "go":
-            return .go
-        case "java":
-            return .java
+            return .pocketHTML
         case "yml", "yaml":
-            return .yaml
+            return .pocketYAML
         default:
             return nil
         }
